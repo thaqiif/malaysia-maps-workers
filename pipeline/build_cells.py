@@ -174,9 +174,11 @@ def main(src, assets, index_path):
         for y in range(28, 34):
             descend(6, x, y, admin)
 
+    # For points outside Malaysia, which have no cell: [name, type, lat, lon].
+    town_list = [[n, t, round(g.y, 5), round(g.x, 5)] for n, t, _, g in towns.rows]
     with open(index_path, "w") as f:
-        json.dump({"osm_timestamp": d["osm_timestamp"], "min_zoom": MIN_Z, "roots": roots, "splits": splits},
-                  f, separators=(",", ":"))
+        json.dump({"osm_timestamp": d["osm_timestamp"], "min_zoom": MIN_Z, "roots": roots, "splits": splits,
+                   "towns": town_list}, f, ensure_ascii=False, separators=(",", ":"))
     sizes.sort(reverse=True)
     total = sum(s for s, _ in sizes)
     print(f"{len(sizes)} cells, {total/1e6:.0f} MB, {len(roots)} roots, {len(splits)} splits, "

@@ -119,7 +119,7 @@ const { display_name } = await fetch(`${API}/${lat},${lon}`).then((r) => r.json(
 ```
 
 Browsers can call it from any site (CORS is open). Bad input is a 400. A point outside Malaysia is a 404, or an
-`error` on that one result from `/batch`.
+`error` on that one result from `/batch`. Within 100 km of a Malaysian town it also names the nearest one.
 
 The long forms work too: `/reverse?lat=3.1579&lon=101.7116` and `/nearby?lat=3.1579&lon=101.7116&type=petrol`. `/batch`
 also takes `{"lat": 3.1579, "lon": 101.7116}`.

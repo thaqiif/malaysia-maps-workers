@@ -9,6 +9,7 @@ const resolveType = createTypeResolver(types);
 
 const BATCH_LIMIT = 100;
 const BATCH_BYTES = 32 * 1024;
+const HINT_M = 100_000; // how far outside Malaysia the nearest town is still worth naming
 const BATCH_READERS = 4; // cells held in memory at once
 const ABOUT = {
   data_date: index.osm_timestamp,
@@ -80,13 +81,27 @@ async function readAsset(env, url, path) {
 }
 
 const cellPath = ({ z, x, y }) => `/cells/${z}/${x}/${y}.json`;
-const OUTSIDE = "This location is outside Malaysia";
+
+/** The answer for a point outside Malaysia, with a hint when it is just across the border. */
+function outside(lat, lon) {
+  const kx = 111320 * Math.cos((lat * Math.PI) / 180);
+  let nearest = null;
+  for (const [name, type, tLat, tLon] of index.towns ?? []) {
+    const d = Math.hypot((tLon - lon) * kx, (tLat - lat) * 110574);
+    if (d <= HINT_M && !(d >= nearest?.distance_m)) nearest = { name, type, lat: tLat, lon: tLon, distance_m: d };
+  }
+  const error = "This location is outside Malaysia";
+  if (!nearest) return { error, lat, lon };
+  nearest.distance_m = Math.round(nearest.distance_m);
+  const km = nearest.distance_m < 10000 ? (nearest.distance_m / 1000).toFixed(1) : Math.round(nearest.distance_m / 1000);
+  return { error, hint: `The nearest Malaysian town is ${nearest.name}, ${km} km away`, lat, lon, nearest_town: nearest };
+}
 
 async function reverse(url, env) {
   const { lat, lon } = requirePoint(url.searchParams);
   const cell = findCell(lat, lon);
   const result = cell && lookup(await readAsset(env, url, cellPath(cell)), cell, lat, lon);
-  if (!result) return json({ error: OUTSIDE, lat, lon }, 404);
+  if (!result) return json(outside(lat, lon), 404);
   return json({ lat, lon, ...result, ...ABOUT }, 200, CACHE);
 }
 
@@ -120,7 +135,7 @@ async function batch(request, url, env) {
     const point = parsePoint(raw);
     if (!point) return (results[i] = { error: "Use latitude,longitude in decimal degrees" });
     const cell = findCell(point.lat, point.lon);
-    if (!cell) return (results[i] = { ...point, error: OUTSIDE });
+    if (!cell) return (results[i] = outside(point.lat, point.lon));
     const path = cellPath(cell);
     if (!groups.has(path)) groups.set(path, { cell, path, members: [] });
     groups.get(path).members.push({ i, ...point });
@@ -131,7 +146,8 @@ async function batch(request, url, env) {
     for (let group = queue.pop(); group; group = queue.pop()) {
       const doc = await readAsset(env, url, group.path);
       for (const { i, lat, lon } of group.members) {
-        results[i] = { lat, lon, ...(lookup(doc, group.cell, lat, lon) ?? { error: OUTSIDE }) };
+        const result = lookup(doc, group.cell, lat, lon);
+        results[i] = result ? { lat, lon, ...result } : outside(lat, lon);
       }
     }
   };

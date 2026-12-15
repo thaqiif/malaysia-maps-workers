@@ -164,3 +164,13 @@ test("batch takes comma-separated points", async () => {
   assert.equal(body.results[1].state, "Pulau Pinang");
   for (const i of [2, 3]) assert.ok(body.results[i].error);
 });
+
+test("a point just across the border names the nearest Malaysian town", async () => {
+  const golok = await get("/6.0171607,101.9109893");
+  assert.equal(golok.status, 404);
+  assert.equal(golok.body.nearest_town.name, "Rantau Panjang");
+  assert.match(golok.body.hint, /Rantau Panjang, \d+(\.\d)? km away$/);
+  const { data_date, attribution, results } = (await post({ points: ["6.0171607,101.9109893"] })).body;
+  assert.deepEqual(results[0], golok.body);
+  assert.equal((await get("/51.5,-0.12")).body.hint, undefined);
+});

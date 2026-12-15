@@ -33,14 +33,21 @@ function parseCoordinate(value, max) {
   return Math.abs(n) <= max ? n : null;
 }
 
-function parsePoint({ lat, lon, lng, long }) {
+/** Accepts "3.1579,101.7116" or an object with lat and lon. */
+function parsePoint(raw) {
+  if (typeof raw === "string") {
+    const [lat, lon, ...extra] = raw.split(",");
+    return extra.length ? null : parsePoint({ lat, lon });
+  }
+  if (!raw || typeof raw !== "object") return null;
+  const { lat, lon, lng, long } = raw;
   const point = { lat: parseCoordinate(lat, 90), lon: parseCoordinate(lon ?? lng ?? long, 180) };
   return point.lat === null || point.lon === null ? null : point;
 }
 
 function requirePoint(q) {
   const point = parsePoint(Object.fromEntries(q));
-  if (!point) throw new BadRequest("lat and lon must be decimal degrees, e.g. lat=3.1579&lon=101.7116");
+  if (!point) throw new BadRequest("Use latitude,longitude in decimal degrees, e.g. /3.1579,101.7116");
   return point;
 }
 
@@ -103,15 +110,15 @@ async function batch(request, url, env) {
     // Reported below.
   }
   if (!Array.isArray(points) || points.length < 1 || points.length > BATCH_LIMIT) {
-    throw new BadRequest(`Send {"points": [{"lat": 3.1579, "lon": 101.7116}, ...]} with 1 to ${BATCH_LIMIT} points`);
+    throw new BadRequest(`Send {"points": ["3.1579,101.7116", ...]} with 1 to ${BATCH_LIMIT} points`);
   }
 
   // Points in the same cell share one read.
   const results = new Array(points.length);
   const groups = new Map();
   points.forEach((raw, i) => {
-    const point = raw && typeof raw === "object" ? parsePoint(raw) : null;
-    if (!point) return (results[i] = { error: "lat and lon must be decimal degrees" });
+    const point = parsePoint(raw);
+    if (!point) return (results[i] = { error: "Use latitude,longitude in decimal degrees" });
     const cell = findCell(point.lat, point.lon);
     if (!cell) return (results[i] = { ...point, error: OUTSIDE });
     const path = cellPath(cell);
@@ -138,7 +145,7 @@ async function nearby(url, env) {
   const radius = parseInteger(q, "radius", 2000, 50000);
   const limit = parseInteger(q, "limit", 20, 50);
   const words = (q.get("type") ?? "").split(",").filter((w) => w.trim());
-  if (words.length < 1 || words.length > 5) throw new BadRequest("type is required, e.g. type=petrol or type=atm,bank (up to 5)");
+  if (words.length < 1 || words.length > 5) throw new BadRequest("Give 1 to 5 types, e.g. /3.1579,101.7116/petrol or /3.1579,101.7116/atm,bank");
   const keys = new Set();
   for (const word of words) {
     const matches = resolveType(word);
@@ -167,10 +174,10 @@ function listTypes() {
 const usage = () =>
   json({
     endpoints: {
-      "GET /reverse?lat=3.1579&lon=101.7116": "What is at this location",
-      "POST /batch": `The same for up to ${BATCH_LIMIT} points: {"points": [{"lat": 3.1579, "lon": 101.7116}]}`,
-      "GET /nearby?lat=3.1579&lon=101.7116&type=petrol&radius=2000&limit=20": "Closest places of a type",
-      "GET /types": "Every type /nearby understands",
+      "GET /3.1579,101.7116": "What is at this location",
+      "POST /batch": `The same for up to ${BATCH_LIMIT} points: {"points": ["3.1579,101.7116"]}`,
+      "GET /3.1579,101.7116/petrol?radius=2000&limit=20": "Closest places of a type",
+      "GET /types": "Every type you can search for",
     },
     ...ABOUT,
   });
@@ -183,9 +190,32 @@ const ROUTES = {
   "/batch": { POST: batch },
 };
 
+/**
+ * Short addresses: /3.1579,101.7116 is /reverse and /3.1579,101.7116/petrol is /nearby.
+ * Returns the URL the long form would have had, or the same URL when it is not a short address.
+ */
+function expandShortAddress(url) {
+  let path;
+  try {
+    path = decodeURIComponent(url.pathname);
+  } catch {
+    return url;
+  }
+  const match = /^\/([^/,]*),([^/]*)(?:\/(.*?))?\/?$/.exec(path);
+  if (!match) return url;
+  const [, lat, lon, type] = match;
+  const long = new URL(type ? "/nearby" : "/reverse", url);
+  long.search = url.search;
+  for (const key of ["lng", "long"]) long.searchParams.delete(key);
+  long.searchParams.set("lat", lat);
+  long.searchParams.set("lon", lon);
+  if (type) long.searchParams.set("type", type);
+  return long;
+}
+
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
+    const url = expandShortAddress(new URL(request.url));
     const route = Object.hasOwn(ROUTES, url.pathname) ? ROUTES[url.pathname] : null;
     if (!route) return json({ error: "Not found" }, 404);
     const allow = [...Object.keys(route), ...(route.GET ? ["HEAD"] : []), "OPTIONS"].join(", ");

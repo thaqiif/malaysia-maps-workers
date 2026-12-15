@@ -30,15 +30,17 @@ Replace the address with your own, or run `npm run dev` and use `http://localhos
 
 | Endpoint | Answers |
 |---|---|
-| `GET /reverse?lat=3.1579&lon=101.7116` | What is at this point? |
-| `GET /nearby?lat=3.1579&lon=101.7116&type=petrol` | What is the closest petrol station? |
-| `POST /batch` | The same as `/reverse`, for up to 100 points |
-| `GET /types` | Which types can I search for? |
+| `/3.1579,101.7116` | What is at this point? |
+| `/3.1579,101.7116/petrol` | What is the closest petrol station? |
+| `/types` | Which types can I search for? |
+| `POST /batch` | What is at each of these points (up to 100)? |
+
+It is latitude first, then longitude: the order Google Maps copies them in.
 
 ### What is at this point?
 
 ```sh
-curl "https://YOUR-WORKER.workers.dev/reverse?lat=5.4141&lon=100.3288"
+curl "https://YOUR-WORKER.workers.dev/5.4141,100.3288"
 ```
 
 ```jsonc
@@ -74,7 +76,7 @@ named within 300 m.
 ![Food, mosques and train stations within 1.5 km of KLCC](docs/nearby.png)
 
 ```sh
-curl "https://YOUR-WORKER.workers.dev/nearby?lat=3.1579&lon=101.7116&type=petrol&limit=1"
+curl "https://YOUR-WORKER.workers.dev/3.1579,101.7116/petrol?limit=1"
 ```
 
 ```jsonc
@@ -98,26 +100,29 @@ curl "https://YOUR-WORKER.workers.dev/nearby?lat=3.1579&lon=101.7116&type=petrol
 }
 ```
 
-- `type`: an everyday word (`petrol`, `masjid`, `food`, `grocery`, `train`, `bus`, ...) or any of the 819 OpenStreetMap
-  types listed by `/types`. Combine up to 5: `type=atm,bank`.
-- `radius`: metres, default 2000, up to 50000.
-- `limit`: default 20, up to 50.
+- The type is an everyday word (`petrol`, `masjid`, `food`, `grocery`, `train`, `bus`, ...) or any of the 819 OpenStreetMap
+  types listed by `/types`. Combine up to 5: `/3.1579,101.7116/atm,bank`.
+- `?radius=`: metres, default 2000, up to 50000.
+- `?limit=`: default 20, up to 50.
 
 ### Many points at once
 
 ```sh
 curl -X POST "https://YOUR-WORKER.workers.dev/batch" \
-  -d '{"points": [{"lat": 1.4655, "lon": 103.7578}, {"lat": 5.9804, "lon": 116.0735}]}'
+  -d '{"points": ["1.4655,103.7578", "5.9804,116.0735"]}'
 ```
 
 ### From JavaScript
 
 ```js
-const { display_name } = await fetch(`${API}/reverse?lat=${lat}&lon=${lon}`).then((r) => r.json());
+const { display_name } = await fetch(`${API}/${lat},${lon}`).then((r) => r.json());
 ```
 
-Browsers can call it from any site (CORS is open). Bad input is a 400. A point outside Malaysia is a 404 from `/reverse`
-and an `error` on that one result from `/batch`.
+Browsers can call it from any site (CORS is open). Bad input is a 400. A point outside Malaysia is a 404, or an
+`error` on that one result from `/batch`.
+
+The long forms work too: `/reverse?lat=3.1579&lon=101.7116` and `/nearby?lat=3.1579&lon=101.7116&type=petrol`. `/batch`
+also takes `{"lat": 3.1579, "lon": 101.7116}`.
 
 ## What it costs
 
@@ -156,7 +161,7 @@ including cell edges and borders.
   are `null`. If something is wrong, [fix it on the map](https://www.openstreetmap.org/fixthemap) for everyone.
 - `nearest_*` values are the closest known ones, with their distance. The nearest postcode (up to 1 km away) can belong
   to the neighbouring area.
-- `/nearby` measures to a place's centre, `/reverse` to its edge.
+- A search by type measures to a place's centre. `nearby` in a point's answer measures to its edge.
 - Kuala Lumpur, Putrajaya, Labuan and Perlis have no `district` in the data. `division` is for Sabah and Sarawak.
 
 ## Updating the map

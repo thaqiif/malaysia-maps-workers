@@ -138,3 +138,29 @@ test("a file that fails at first is retried", async () => {
   assert.equal(res.status, 200);
   assert.equal(calls, 3);
 });
+
+test("short addresses give the same answers as long ones", async () => {
+  const same = async (short, long) => {
+    const [a, b] = [await get(short), await get(long)];
+    assert.equal(a.status, 200, short);
+    assert.deepEqual(a, b, short);
+  };
+  const point = "lat=3.1579&lon=101.7116";
+  for (const p of ["/3.1579,101.7116", "/3.1579,%20101.7116", "/3.1579%2C101.7116", "/3.1579,101.7116/"])
+    await same(p, `/reverse?${point}`);
+  await same("/3.1579,101.7116/petrol", `/nearby?${point}&type=petrol`);
+  await same("/3.1579,101.7116/amenity/fuel", `/nearby?${point}&type=amenity/fuel`);
+  await same("/3.1579,101.7116/atm,bank?radius=500&limit=3", `/nearby?${point}&type=atm,bank&radius=500&limit=3`);
+});
+test("bad short addresses are refused", async () => {
+  for (const p of ["/3.1579,", "/,101.7", "/a,b", "/101.7116,3.1579", "/3,101,5", "/3.1579,101.7116/unicorn"])
+    assert.equal((await get(p)).status, 400, p);
+  for (const p of ["/3.1579", "/%E0%A4%A,1"]) assert.equal((await get(p)).status, 404, p);
+  assert.equal((await get("/1.4382,103.789")).status, 404);
+});
+test("batch takes comma-separated points", async () => {
+  const { body } = await post({ points: ["1.4655,103.7578", "5.4141, 100.3288", "nope", "1,2,3"] });
+  assert.equal(body.results[0].state, "Johor");
+  assert.equal(body.results[1].state, "Pulau Pinang");
+  for (const i of [2, 3]) assert.ok(body.results[i].error);
+});

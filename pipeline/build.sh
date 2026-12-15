@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Download the latest OSM data, rebuild every cell, and regenerate the test truth table.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PIP_USER=0
+[ -x .venv/bin/python ] || python3 -m venv .venv
+.venv/bin/pip install -q -r pipeline/requirements.txt
+mkdir -p data/boundaries
+base=https://download.geofabrik.de/asia/malaysia-singapore-brunei
+curl -fsSL -o data/msb.osm.pbf "$base-latest.osm.pbf"
+# Malaysia and Sabah: the extract cuts off two of their border segments.
+for rel in 2108121 3879783; do
+  curl -fsS -o "data/boundaries/$rel.osm" "https://api.openstreetmap.org/api/0.6/relation/$rel/full"
+done
+.venv/bin/python -I pipeline/extract.py data/msb.osm.pbf data/boundaries data/malaysia.pickle
+.venv/bin/python -I pipeline/build_cells.py data/malaysia.pickle public src/index.json
+.venv/bin/python -I pipeline/build_types.py data/malaysia.pickle public src/types.json
+.venv/bin/python -I pipeline/make_truth.py data/malaysia.pickle test/truth.json

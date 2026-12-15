@@ -1,0 +1,9 @@
+node_modules/
+.venv/
+.wrangler/
+data/
+public/
+src/index.json
+src/types.json
+test/truth.json
+map-data.tar.gz

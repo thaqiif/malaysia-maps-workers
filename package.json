@@ -1,0 +1,26 @@
+{
+  "name": "malaysia-maps-workers",
+  "version": "1.0.0",
+  "description": "Reverse geocoding and nearby search for Malaysia on one Cloudflare Worker. No database, no API key.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thaqiif/malaysia-maps-workers.git"
+  },
+  "config": {
+    "dataUrl": "https://github.com/thaqiif/malaysia-maps-workers/releases/download/data-v1/map-data.tar.gz"
+  },
+  "scripts": {
+    "build": "node scripts/get-data.mjs",
+    "dev": "npm run build && wrangler dev",
+    "test": "node --test test/*.test.js",
+    "deploy": "npm run build && wrangler deploy",
+    "data": "bash pipeline/build.sh",
+    "release-data": "bash scripts/release-data.sh"
+  },
+  "dependencies": {
+    "wrangler": "^4.173.1"
+  }
+}

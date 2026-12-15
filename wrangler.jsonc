@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "malaysia-maps-workers",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    // Every request goes through the Worker; cells are only read by it.
+    "run_worker_first": true
+  },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,212 @@
+import index from "./index.json" with { type: "json" };
+import types from "./types.json" with { type: "json" };
+import { createGrid } from "./grid.js";
+import { lookup } from "./lookup.js";
+import { ALIASES, createTypeResolver, findNearby } from "./nearby.js";
+
+const findCell = createGrid(index);
+const resolveType = createTypeResolver(types);
+
+const BATCH_LIMIT = 100;
+const BATCH_BYTES = 32 * 1024;
+const BATCH_READERS = 4; // cells held in memory at once
+const ABOUT = {
+  data_date: index.osm_timestamp,
+  attribution: "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright",
+};
+const CACHE = { "cache-control": "public, max-age=86400" };
+
+class BadRequest extends Error {}
+
+function json(body, status = 200, headers = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", ...headers },
+  });
+}
+
+/** A coordinate from a query string or a JSON body, or null. */
+function parseCoordinate(value, max) {
+  if (typeof value === "string" && !/^\s*[+-]?(\d+\.?\d*|\.\d+)\s*$/.test(value)) return null;
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const n = Number(value);
+  return Math.abs(n) <= max ? n : null;
+}
+
+function parsePoint({ lat, lon, lng, long }) {
+  const point = { lat: parseCoordinate(lat, 90), lon: parseCoordinate(lon ?? lng ?? long, 180) };
+  return point.lat === null || point.lon === null ? null : point;
+}
+
+function requirePoint(q) {
+  const point = parsePoint(Object.fromEntries(q));
+  if (!point) throw new BadRequest("lat and lon must be decimal degrees, e.g. lat=3.1579&lon=101.7116");
+  return point;
+}
+
+function parseInteger(q, key, fallback, max) {
+  const raw = q.get(key);
+  if (raw === null) return fallback;
+  const n = /^\d{1,9}$/.test(raw) ? Number(raw) : 0;
+  if (n < 1 || n > max) throw new BadRequest(`${key} must be a whole number from 1 to ${max}`);
+  return n;
+}
+
+/**
+ * Every file the indexes point to is deployed with them, so a miss is our fault, not "no data". Right after a
+ * deployment a file can fail briefly while it spreads across Cloudflare, so try again before giving up.
+ */
+async function readAsset(env, url, path) {
+  let problem;
+  for (const wait of [0, 100, 400]) {
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    try {
+      const file = await env.ASSETS.fetch(new URL(path, url));
+      if (file.ok) return await file.json();
+      problem = `status ${file.status}`;
+      await file.body?.cancel();
+    } catch (err) {
+      problem = err;
+    }
+  }
+  throw new Error(`Could not read ${path}: ${problem}`);
+}
+
+const cellPath = ({ z, x, y }) => `/cells/${z}/${x}/${y}.json`;
+const OUTSIDE = "This location is outside Malaysia";
+
+async function reverse(url, env) {
+  const { lat, lon } = requirePoint(url.searchParams);
+  const cell = findCell(lat, lon);
+  const result = cell && lookup(await readAsset(env, url, cellPath(cell)), cell, lat, lon);
+  if (!result) return json({ error: OUTSIDE, lat, lon }, 404);
+  return json({ lat, lon, ...result, ...ABOUT }, 200, CACHE);
+}
+
+async function readLimited(request, maxBytes) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > maxBytes) throw new BadRequest(`The body must be under ${maxBytes / 1024} KB`);
+    chunks.push(chunk);
+  }
+  return new Blob(chunks).text();
+}
+
+async function batch(request, url, env) {
+  const text = await readLimited(request, BATCH_BYTES);
+  let points;
+  try {
+    points = JSON.parse(text)?.points;
+  } catch {
+    // Reported below.
+  }
+  if (!Array.isArray(points) || points.length < 1 || points.length > BATCH_LIMIT) {
+    throw new BadRequest(`Send {"points": [{"lat": 3.1579, "lon": 101.7116}, ...]} with 1 to ${BATCH_LIMIT} points`);
+  }
+
+  // Points in the same cell share one read.
+  const results = new Array(points.length);
+  const groups = new Map();
+  points.forEach((raw, i) => {
+    const point = raw && typeof raw === "object" ? parsePoint(raw) : null;
+    if (!point) return (results[i] = { error: "lat and lon must be decimal degrees" });
+    const cell = findCell(point.lat, point.lon);
+    if (!cell) return (results[i] = { ...point, error: OUTSIDE });
+    const path = cellPath(cell);
+    if (!groups.has(path)) groups.set(path, { cell, path, members: [] });
+    groups.get(path).members.push({ i, ...point });
+  });
+
+  const queue = [...groups.values()];
+  const reader = async () => {
+    for (let group = queue.pop(); group; group = queue.pop()) {
+      const doc = await readAsset(env, url, group.path);
+      for (const { i, lat, lon } of group.members) {
+        results[i] = { lat, lon, ...(lookup(doc, group.cell, lat, lon) ?? { error: OUTSIDE }) };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: BATCH_READERS }, reader));
+  return json({ results, ...ABOUT });
+}
+
+async function nearby(url, env) {
+  const q = url.searchParams;
+  const { lat, lon } = requirePoint(q);
+  const radius = parseInteger(q, "radius", 2000, 50000);
+  const limit = parseInteger(q, "limit", 20, 50);
+  const words = (q.get("type") ?? "").split(",").filter((w) => w.trim());
+  if (words.length < 1 || words.length > 5) throw new BadRequest("type is required, e.g. type=petrol or type=atm,bank (up to 5)");
+  const keys = new Set();
+  for (const word of words) {
+    const matches = resolveType(word);
+    if (!matches.length) throw new BadRequest(`Unknown type "${word.trim().slice(0, 50)}". See /types for the list`);
+    for (const key of matches) keys.add(key);
+  }
+  const results = await findNearby({
+    types,
+    keys: [...keys],
+    lat,
+    lon,
+    radius,
+    limit,
+    readFile: (path) => readAsset(env, url, path),
+  });
+  return json({ lat, lon, types: [...keys], radius_m: radius, count: results.length, results, ...ABOUT }, 200, CACHE);
+}
+
+function listTypes() {
+  const counts = Object.entries(types)
+    .map(([type, { count }]) => ({ type, count }))
+    .sort((a, b) => b.count - a.count);
+  return json({ aliases: ALIASES, types: counts, ...ABOUT }, 200, CACHE);
+}
+
+const usage = () =>
+  json({
+    endpoints: {
+      "GET /reverse?lat=3.1579&lon=101.7116": "What is at this location",
+      "POST /batch": `The same for up to ${BATCH_LIMIT} points: {"points": [{"lat": 3.1579, "lon": 101.7116}]}`,
+      "GET /nearby?lat=3.1579&lon=101.7116&type=petrol&radius=2000&limit=20": "Closest places of a type",
+      "GET /types": "Every type /nearby understands",
+    },
+    ...ABOUT,
+  });
+
+const ROUTES = {
+  "/": { GET: usage },
+  "/reverse": { GET: (request, url, env) => reverse(url, env) },
+  "/nearby": { GET: (request, url, env) => nearby(url, env) },
+  "/types": { GET: listTypes },
+  "/batch": { POST: batch },
+};
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const route = Object.hasOwn(ROUTES, url.pathname) ? ROUTES[url.pathname] : null;
+    if (!route) return json({ error: "Not found" }, 404);
+    const allow = [...Object.keys(route), ...(route.GET ? ["HEAD"] : []), "OPTIONS"].join(", ");
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": allow,
+          "access-control-allow-headers": "content-type",
+        },
+      });
+    }
+    const handler = route[request.method === "HEAD" ? "GET" : request.method];
+    if (!handler) return json({ error: `Use ${Object.keys(route)[0]}` }, 405, { allow });
+    try {
+      return await handler(request, url, env);
+    } catch (err) {
+      if (err instanceof BadRequest) return json({ error: err.message }, 400);
+      console.error(err);
+      return json({ error: "Internal error" }, 500);
+    }
+  },
+};

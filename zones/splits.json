@@ -1,0 +1,113 @@
+{
+  "about": "Lines inside districts that are in more than one zone. For each district the first matching area wins; the rest of the district has the zone in table.json. One code: certain. Several: no official source settles the line, so the caller must ask. sure: high = an official list names it and an existing border, or a whole island, fits it; medium = officially named or an official reference point, but with a radius, height or cut-off of our own; open = ask the authority.",
+  "shapes": "admin [level, name]: an OpenStreetMap boundary. dun: a state constituency (DOSM open data). dosm: a district on DOSM's map. circle [lat, lon, km]. box [south, west, north, east]. above [lat, lon, km, metres]: ground at least that high within the circle. near [shape, km]. all / any / not combine them.",
+  "sources": {
+    "zone list": "e-Solat (JAKIM) zone list, December 2026",
+    "Lampiran B": "JAKIM, Titik Rujukan Hitungan Waktu Solat, 19 April 2018, https://www.e-solat.gov.my/portalassets/files/Lampiran%20B.pdf",
+    "alignment": "JAKIM, Penyelarasan Zon-zon Waktu Solat Seluruh Malaysia, 2007, https://www.islam.gov.my/images/documents/Penyelarasan-Zon-Waktu-Solat.pdf",
+    "Sarawak": "Jabatan Mufti Negeri Sarawak, 2027 timetables (places per zone), https://muftinegeri.sarawak.gov.my/web/subpage/webpage_view/206",
+    "dun": "Department of Statistics Malaysia, github.com/dosm-malaysia/data-open (its Open Data License)",
+    "heights": "Mapzen/AWS Terrain Tiles (SRTM and others)",
+    "Chiku": "Kelantan gazette of 18 June 2015, no. 1318: \"Mukim Relai, Daerah Chiku\". It does not say that Chiku has no other mukim. https://govdocs.sinarproject.org/documents/state-governments/kelantan/government-of-kelantan-gazette/kltngn13-01-y2015.pdf",
+    "Keratong": "Pahang gazettes: FELDA Selancar 2-5 and Keratong 1-5, https://govdocs.sinarproject.org/documents/state-governments/pahang/government-of-pahang-gazette/phggn1y2020.pdf ; Hutan Simpan Bukit Ibam, and Tanjung Gemok in Mukim Endau, https://govdocs.sinarproject.org/documents/state-governments/pahang/government-of-pahang-gazette/phggn005-1-y2011.pdf",
+    "not used": "geoBoundaries MYS ADM3 (mukims), whose licence is unclear, was only compared with. No shape, figure or line here comes from it; the rules for Rompin, Hulu Perak and Gua Musang were first placed with its help and have been redone without it."
+  },
+  "splits": {
+    "Johor/Mersing": [
+      {"codes": ["JHR01"], "where": {"box": [2.3, 104.25, 2.75, 104.7]}, "why": "Pulau Aur, Pulau Pemanggil and the islets beside them. The zone names only these two islands; every other Mersing island stays JHR02 with its district.", "sure": "high"}
+    ],
+    "Pahang/Rompin": [
+      {"codes": ["PHG01"], "where": {"all": [{"admin": [8, "Tioman"]}, {"box": [2.7, 104.115, 2.925, 104.26]}]}, "why": "Pulau Tioman itself.", "sure": "high"},
+      {"codes": ["PHG07", "PHG01"], "where": {"box": [2.4, 103.75, 3.1, 104.3]}, "why": "Small islands between Tioman and the coast: no source says which zone.", "sure": "open"},
+      {"codes": ["PHG02"], "where": {"any": [{"circle": [2.93, 102.93, 11]}, {"circle": [2.627, 103.016, 4]}, {"circle": [2.69, 102.953, 3]}, {"circle": [3.164, 102.974, 6]}, {"circle": [3.083, 102.783, 5]}, {"circle": [3.065, 103.081, 4]}]}, "why": "FELDA Keratong, FELDA Selancar and Bukit Ibam (the Pahang gazette puts them in Mukim Keratong, which PHG07 leaves out), Felda Chempaka (Lampiran B's reference point) and Bandar Muadzam Shah (named in PHG02).", "sure": "medium"},
+      {"codes": ["PHG07"], "where": {"any": [{"box": [2.4, 103.4, 2.8, 103.75]}, {"circle": [2.805, 103.489, 7]}]}, "why": "The coast from Kuala Rompin to Tanjung Gemok: Mukim Rompin, Pontian and Endau are the district's coastal mukims.", "sure": "medium"},
+      {"codes": ["PHG07", "PHG02"], "where": {"box": [2.4, 102.5, 3.5, 103.75]}, "why": "The line between Mukim Keratong and the other three runs somewhere here; we have no usable source for it.", "sure": "open"}
+    ],
+    "Perak/Hulu Perak": [
+      {"codes": ["PRK04"], "where": {"all": [{"dun": "N.02 Temengor"}, {"box": [4.9, 101.32, 6.0, 101.9]}]}, "why": "The Temengor constituency, well east of the westernmost point Lampiran B gives the zone (101.21 E): the Temengor and Belum lakes and forests.", "sure": "medium"},
+      {"codes": ["PRK03", "PRK04"], "where": {"all": [{"near": [{"dun": "N.02 Temengor"}, 4]}, {"box": [4.8, 101.19, 6.0, 101.9]}]}, "why": "From the zone's westernmost point in Lampiran B up to there, and around the constituency's edge: we have no usable source for the line between Gerik and Temengor/Belum.", "sure": "open"}
+    ],
+    "Kelantan/Jajahan Gua Musang": [
+      {"codes": ["KTN02"], "where": {"admin": [7, "Lojing"]}, "why": "Jajahan Kecil Lojing is named in KTN02.", "sure": "high"},
+      {"codes": ["KTN01"], "where": {"all": [{"dun": "N.44 Paloh"}, {"circle": [4.94, 102.19, 10]}, {"not": {"near": [{"not": {"dun": "N.44 Paloh"}}, 2]}}]}, "why": "FELDA Chiku and around it, in the Paloh constituency. KTN01 has Mukim/Daerah Chiku.", "sure": "medium"},
+      {"codes": ["KTN01", "KTN02"], "where": {"near": [{"dun": "N.44 Paloh"}, 4]}, "why": "The rest of the Paloh constituency and its edge (Aring, Paloh). The Kelantan gazette puts Mukim Relai in Daerah Chiku, but we have no usable source for how far either goes.", "sure": "open"}
+    ],
+    "Kedah/Kuala Muda": [
+      {"codes": ["KDH07"], "where": {"above": [5.787, 100.434, 2.5, 900]}, "why": "The summit (Puncak Gunung Jerai). Lampiran B's height is 1,214 m.", "sure": "medium"},
+      {"codes": ["KDH02", "KDH07"], "where": {"above": [5.787, 100.434, 9, 150]}, "why": "The slopes: no source says where the summit's zone ends.", "sure": "open"}
+    ],
+    "Kedah/Yan": [
+      {"codes": ["KDH07"], "where": {"above": [5.787, 100.434, 2.5, 900]}, "why": "The summit (Puncak Gunung Jerai). Lampiran B's height is 1,214 m.", "sure": "medium"},
+      {"codes": ["KDH02", "KDH07"], "where": {"above": [5.787, 100.434, 9, 150]}, "why": "The slopes: no source says where the summit's zone ends.", "sure": "open"}
+    ],
+    "Perak/Larut, Matang dan Selama": [
+      {"codes": ["PRK07"], "where": {"above": [4.863, 100.795, 2.5, 800]}, "why": "The hill station and the ridge around it. Lampiran B's height is 945 m.", "sure": "medium"},
+      {"codes": ["PRK06", "PRK07"], "where": {"above": [4.863, 100.795, 8, 200]}, "why": "The slopes: no source says where Bukit Larut's zone ends.", "sure": "open"}
+    ],
+    "Sabah/Ranau": [
+      {"codes": ["SBH06"], "where": {"above": [6.075, 116.559, 6, 3000]}, "why": "The upper mountain, from about Laban Rata. Lampiran B's height is 4,101 m.", "sure": "medium"},
+      {"codes": ["SBH07", "SBH06"], "where": {"above": [6.075, 116.559, 16, 1500]}, "why": "The slopes, Timpohon Gate and the park headquarters: no source says where the mountain's zone ends.", "sure": "open"}
+    ],
+    "Sabah/Kota Belud": [
+      {"codes": ["SBH06"], "where": {"above": [6.075, 116.559, 6, 3000]}, "why": "The upper mountain, from about Laban Rata. Lampiran B's height is 4,101 m.", "sure": "medium"},
+      {"codes": ["SBH07", "SBH06"], "where": {"above": [6.075, 116.559, 16, 1500]}, "why": "The slopes, Timpohon Gate and the park headquarters: no source says where the mountain's zone ends.", "sure": "open"}
+    ],
+    "Selangor/Hulu Selangor": [
+      {"codes": ["SGRHS", "PHG06"], "where": {"above": [3.424, 101.793, 4, 1000]}, "why": "The Selangor side of the Genting Highlands hilltop: the district says SGRHS, the resort PHG06.", "sure": "open"},
+      {"codes": ["SGRHS", "PHG06"], "where": {"above": [3.717, 101.738, 8, 500]}, "why": "The Selangor side of Bukit Fraser: the district says SGRHS, the resort PHG06.", "sure": "open"}
+    ],
+    "Pahang/Raub": [
+      {"codes": ["PHG06"], "where": {"above": [3.717, 101.738, 2, 1000]}, "why": "Bukit Fraser town.", "sure": "medium"},
+      {"codes": ["PHG04", "PHG06"], "where": {"above": [3.717, 101.738, 8, 500]}, "why": "The slopes and The Gap: no source says where the Bukit Fraser zone ends.", "sure": "open"}
+    ],
+    "Pahang/Bentong": [
+      {"codes": ["PHG06"], "where": {"above": [3.424, 101.793, 1.8, 1400]}, "why": "The Genting Highlands resort.", "sure": "medium"},
+      {"codes": ["PHG05"], "where": {"any": [{"circle": [3.351, 101.791, 0.8]}, {"circle": [3.332, 101.858, 1.2]}, {"circle": [3.349, 101.821, 1.2]}]}, "why": "The villages of Genting Sempah, Janda Baik and Bukit Tinggi.", "sure": "medium"},
+      {"codes": ["PHG05", "PHG06", "PHG04"], "where": {"above": [3.37, 101.82, 14, 200]}, "why": "The highlands between and around them (Gohtong Jaya, Berjaya Hills, Tanarimba): no source draws the lines.", "sure": "open"}
+    ],
+    "Sabah/Kinabatangan": [
+      {"codes": ["SBH01"], "where": {"all": [{"any": [{"dun": "N.59 Sukau"}, {"dun": "N.53 Sekong"}, {"dun": "N.60 Tungku"}, {"all": [{"dun": "N.58 Lamag"}, {"box": [4.8, 117.8, 6.3, 119.6]}]}]}, {"box": [5.35, 117.8, 6.5, 119.6]}]}, "why": "Bukit Garam, Sukau and Tomanggong (Temanggong), all named in SBH01, and the lower Kinabatangan between them.", "sure": "medium"},
+      {"codes": ["SBH01", "SBH02"], "where": {"box": [4.5, 117, 6.5, 119.6]}, "why": "West of Bukit Garam towards Kuamut (SBH02), and the interior south of the river: no source draws the line.", "sure": "open"}
+    ],
+    "Sabah/Lahad Datu": [
+      {"codes": ["SBH01"], "where": {"circle": [5.45, 119.121, 3]}, "why": "Tambisan is named in SBH01, though it is in Lahad Datu district.", "sure": "medium"},
+      {"codes": ["SBH03", "SBH01"], "where": {"any": [{"circle": [5.45, 119.121, 20]}, {"dun": "N.59 Sukau"}]}, "why": "Around Tambisan: no source says how far its zone goes.", "sure": "open"}
+    ],
+    "Sarawak/Lawas": [
+      {"codes": ["SWK09"], "where": {"any": [{"circle": [4.957, 115.506, 2]}, {"circle": [4.9611, 115.4861, 1]}]}, "why": "Merapok, and Kampung Patarikan, the zone's reference point.", "sure": "medium"},
+      {"codes": ["SWKBR"], "where": {"circle": [3.978, 115.62, 3]}, "why": "Ba'kelalan.", "sure": "medium"},
+      {"codes": ["SWK01"], "where": {"any": [{"circle": [4.86, 115.408, 3]}, {"circle": [4.889, 115.208, 3]}, {"circle": [4.785, 115.274, 3]}]}, "why": "Lawas, Sundar and Trusan towns.", "sure": "medium"},
+      {"codes": ["SWK01", "SWK09"], "where": {"box": [4.75, 115, 5.1, 115.8]}, "why": "The timetables name Merapok (zone 2) and Lawas, Sundar and Trusan (zone 3), and say nothing of the ground between or around them.", "sure": "open"},
+      {"codes": ["SWK01", "SWK09", "SWKBR"], "where": {"box": [4.5, 115, 4.75, 115.8]}, "why": "Between Merapok, Lawas and Ba'kelalan: no source says how far any of their zones goes.", "sure": "open"},
+      {"codes": ["SWK01", "SWKBR"], "where": {"box": [3.8, 115, 4.5, 115.8]}, "why": "Between Lawas (zone 3) and Ba'kelalan (zone 1): no source says how far either goes.", "sure": "open"}
+    ],
+    "Sarawak/Miri": [
+      {"codes": ["SWKBR"], "where": {"circle": [3.74, 115.465, 3]}, "why": "Bario.", "sure": "medium"},
+      {"codes": ["SWKBR", "SWK02"], "where": {"admin": [7, "Bario"]}, "why": "The rest of the Bario sub-district: zone 1 names Bario, zone 5 names Miri, the district it belongs to.", "sure": "open"}
+    ],
+    "Sarawak/Limbang": [
+      {"codes": ["SWK01", "SWKBR"], "where": {"any": [{"near": [{"admin": [7, "Bario"]}, 30]}, {"circle": [3.978, 115.62, 40]}]}, "why": "The uplands beside Bario and Ba'kelalan: no source says how far zone 1 goes. Nanga Medamit, named in zone 3, is 50 km from Bario's border.", "sure": "open"}
+    ],
+    "Sarawak/Bukit Mabong": [
+      {"codes": ["SWKBL"], "where": {"circle": [1.872, 114.314, 3]}, "why": "Long Busang.", "sure": "medium"},
+      {"codes": ["SWKKP", "SWKBL"], "where": {"any": [{"near": [{"dun": "N.65 Belaga"}, 20]}, {"box": [1.2, 114, 2.4, 114.9]}]}, "why": "Zone 7 names the district, zone 4 Long Busang inside it: no source says how far zone 4 goes. Asked in the Belaga constituency, which Long Busang is in, 20 km round it, and everywhere east of 114.0 E.", "sure": "open"}
+    ],
+    "Sarawak/Pusa": [
+      {"codes": ["SWK07"], "where": {"all": [{"admin": [7, "Maludam"]}, {"not": {"near": [{"not": {"admin": [7, "Maludam"]}}, 3]}}]}, "why": "Maludam sub-district.", "sure": "medium"},
+      {"codes": ["SWK07"], "where": {"circle": [1.66, 111.037, 2]}, "why": "Maludam town.", "sure": "medium"},
+      {"codes": ["SWK06"], "where": {"circle": [1.618, 111.293, 3]}, "why": "Pusa town.", "sure": "medium"},
+      {"codes": ["SWK07", "SWK06"], "where": {"near": [{"admin": [7, "Maludam"]}, 12]}, "why": "The map's Maludam is 502 km2, the 2016 gazette's 585 km2.", "sure": "open"}
+    ],
+    "Sarawak/Matu": [
+      {"codes": ["SWK04"], "where": {"circle": [2.821, 111.706, 2]}, "why": "Igan town.", "sure": "medium"},
+      {"codes": ["SWK05"], "where": {"circle": [2.674, 111.534, 3]}, "why": "Matu town.", "sure": "medium"},
+      {"codes": ["SWK05", "SWK04"], "where": {"any": [{"circle": [2.821, 111.706, 15]}, {"box": [2.72, 111.7, 3.1, 112.1]}]}, "why": "Between Igan (named in zone 8) and Matu (named in zone 9): no source says where the line is.", "sure": "open"}
+    ],
+    "Sarawak/Pantu": [
+      {"codes": ["SWK06", "SWK07"], "where": {"near": [{"dosm": "Simunjan"}, 1]}, "why": "Ulu Sebuyau, moved to Pantu from Simunjan in 2021 (DOSM still has it in Simunjan): Simunjan is named in zone 11, Pantu in zone 10.", "sure": "open"}
+    ],
+    "Sarawak/Samarahan": [
+      {"codes": ["SWK08", "SWK07"], "where": {"circle": [1.428, 110.326, 5]}, "why": "Kota Padawan stands on the Kuching/Samarahan line. Padawan is named in zone 12, Samarahan in zone 11.", "sure": "open"}
+    ]
+  }
+}

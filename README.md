@@ -164,6 +164,29 @@ including cell edges and borders.
 - A search by type measures to a place's centre. `nearby` in a point's answer measures to its edge.
 - Kuala Lumpur, Putrajaya, Labuan and Perlis have no `district` in the data. `division` is for Sabah and Sarawak.
 
+## Prayer-time zones
+
+`zones/zones.json` holds the borders of Malaysia's 69 prayer-time zones of 2027, merged from the districts. `src/zone.js`
+reads it without any network, so an app can carry both and never send a location anywhere. The Worker does not use them.
+
+```js
+import { createZones } from "./src/zone.js";
+createZones(zonesJson)(3.0738, 101.5183); // { zones: ["SGRPT"], reason: "inside", state: "Selangor" }
+```
+
+Only `inside` may be used without asking. The other answers list the choices for the user: `border` (another zone within
+300 m), `split` (no official source settles which one it is) and `offshore` (the zones of the nearest land; one zone here is
+still a guess, and further than 5 km out the list is empty). The codes are MY Waktu Solat's own.
+
+`zones/table.json` gives each district's zone, and `zones/splits.json` the lines inside districts that have more than one,
+each with its source and how sure it is. Where OpenStreetMap and the Department of Statistics Malaysia (DOSM) put the same
+ground in districts of different zones, both zones are offered.
+
+Rebuild after `npm run data` with `npm run zones`, then run `npm run check-zones`. It asks `src/zone.js` about millions of
+points and compares the answers with the pieces the build made and with the map's own district borders. That finds faults in
+the file and the lookup. It cannot tell whether a line in `splits.json` is right: only its source can. Both commands need
+the Python packages of `pipeline/requirements.txt`.
+
 ## Updating the map
 
 Get the latest published data and redeploy:
@@ -183,9 +206,16 @@ Ideas for later are in [PLAN.md](PLAN.md).
 
 ## Licence
 
-- **Code:** [MIT](LICENSE).
+- **Code:** [MIT](LICENSE). It does not cover the map data, nor the files made from it in this repository:
+  `zones/zones.json` and `test/zones-truth.json` are under the ODbL.
 - **Map data:** © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright), via
   [Geofabrik](https://download.geofabrik.de/). Show "© OpenStreetMap contributors" wherever you use the results. If you
   publish a changed version of the database, it must stay under the ODbL.
+- **Prayer-time zones:** the map data above, with district and constituency borders from the Department of Statistics
+  Malaysia ([licence](https://github.com/dosm-malaysia/data-open/blob/main/LICENSE.md)) and heights from
+  [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md): global GMTED2010 and SRTM terrain data
+  courtesy of the U.S. Geological Survey; global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.
+  `zones/splits.json` lists the sources of each line. The geoBoundaries sub-district map (MYS ADM3), whose licence is
+  unclear, was only compared with; nothing here comes from it.
 
-Not affiliated with Cloudflare or OpenStreetMap.
+Not affiliated with Cloudflare or OpenStreetMap, and not an official source of prayer times or zones.

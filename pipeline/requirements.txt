@@ -1,0 +1,4 @@
+numpy
+osmium
+pillow
+shapely>=2.1

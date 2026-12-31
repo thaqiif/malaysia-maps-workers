@@ -71,7 +71,7 @@ test("places the official lists name, inside districts of another zone", () => {
     [6.075, 116.559, "SBH06"], [5.986, 116.574, "SBH07"], [5.951, 116.666, "SBH07"], // Kinabalu; Kundasang, Ranau
     [3.424, 101.793, "PHG06"], [3.717, 101.741, "PHG06"], [3.332, 101.858, "PHG05"], [3.351, 101.791, "PHG05"], [3.349, 101.821, "PHG05"], // highlands
     [3.52, 101.913, "PHG04"], [3.795, 101.856, "PHG04"], // Bentong, Raub
-    [5.45, 119.121, "SBH01"], [5.51, 118.287, "SBH01"], [5.589, 117.847, "SBH01"], [5.42, 117.942, "SBH01"], [5.022, 118.328, "SBH03"], // Tambisan, Sukau; Lahad Datu
+    [5.45, 119.121, "SBH03"], [5.51, 118.287, "SBH01"], [5.589, 117.847, "SBH01"], [5.42, 117.942, "SBH01"], [5.022, 118.328, "SBH03"], // Tambisan, Sukau; Lahad Datu
     [4.365, 118.104, "SBH04"], [4.418, 117.776, "SBH04"], // Balung, Merotai
     [3.748, 115.46, "SWKBR"], [3.978, 115.62, "SWKBR"], [4.957, 115.506, "SWK09"], [4.86, 115.408, "SWK01"], // Bario, Ba'kelalan, Merapok; Lawas
     [1.872, 114.314, "SWKBL"], [2.283, 113.126, "SWKKP"], [4.394, 113.988, "SWK02"], [4.487, 114.91, "SWK01"], [4.889, 115.208, "SWK01"], // Long Busang; Nanga Merit, Miri, Nanga Medamit, Sundar
@@ -89,7 +89,6 @@ test("where nobody has settled the line it asks; neighbours and bad input get no
     [6.0053, 116.5425, ["SBH07", "SBH06"]], // Kinabalu Park headquarters
     [1.428, 110.326, ["SWK08", "SWK07"]], // Kota Padawan
     [1.25, 111.04, ["SWK06", "SWK07"]], // Ulu Sebuyau
-    [5.35, 119.05, ["SBH03", "SBH01"]], // near Tambisan
     [5.202, 118.05, ["SBH01", "SBH02"]], // the interior south of the Kinabatangan
     [4.946, 102.401, ["KTN01", "KTN02"]], // FELDA Aring
     [2.876, 103.26, ["PHG07", "PHG02"]], // between Keratong and Kuala Rompin
@@ -144,11 +143,11 @@ test("the answer explains itself", () => {
 test("every zone has a name, and the guide lists it", () => {
   const codes = new Set(read("../zones/zones.json").areas.flatMap(([c]) => c));
   assert.deepEqual(Object.keys(names.zones).toSorted(), [...codes].toSorted());
-  const official = Object.values(names.zones).map((z) => z.esolat ?? `Zon ${z.sarawak_zone}`);
+  const official = Object.values(names.zones).map((z) => z.esolat);
   assert.equal(new Set(official).size, 69);
   const guide = readFileSync(new URL("../docs/prayer-zones.md", import.meta.url), "utf8");
   for (const [code, z] of Object.entries(names.zones)) {
-    const row = `| \`${code}\` | ${z.esolat ? `\`${z.esolat}\`` : `none (Zon ${z.sarawak_zone})`} | ${z.name} |`;
+    const row = `| \`${code}\` | \`${z.esolat}\` | ${z.name} |`;
     assert.ok(guide.includes(row), `docs/prayer-zones.md needs the row: ${row}`);
   }
 });

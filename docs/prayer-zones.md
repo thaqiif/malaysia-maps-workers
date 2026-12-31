@@ -39,8 +39,8 @@ Latitude comes first, then longitude, the same order Google Maps copies them in.
 
 ## Use it in your app
 
-Copy `src/zone.js`, `zones/zones.json` and `zones/names.json` into one folder. Your project needs `"type": "module"` in its
-`package.json`. Then:
+Copy `src/zone.js`, `zones/zones.json` and `zones/names.json` into one folder. Your project needs `"type": "module"` in
+its `package.json`. Then:
 
 ```js
 import { readFileSync } from "node:fs";
@@ -77,17 +77,17 @@ Each zone has:
 |---|---|
 | `code` | The code in this project. It stays the same when e-Solat renumbers |
 | `name`, `state` | The official name, to show to people |
-| `esolat` | The code to use with e-Solat (JAKIM). `null` for Sarawak |
-| `sarawak_zone` | Sarawak only: the zone's official number, 1 to 12 |
+| `esolat` | The code to use with e-Solat (JAKIM). In Sarawak it has the zone's official number: `SWK03` is Zon 3 |
 
-> **Don't mix up `code` and `esolat` in Selangor.** Here `SGR01` is Gombak, but e-Solat's `SGR01` is Hulu Selangor.
-> To get times from e-Solat, always use `esolat`.
+> **Don't mix up `code` and `esolat` in Selangor and Sarawak.** Here `SGR01` is Gombak, but e-Solat's `SGR01` is Hulu
+> Selangor. Here `SWK01` is Lawas and Limbang, but e-Solat's `SWK01` is Bario. To get times from e-Solat, always use
+> `esolat`.
 
 ### The five reasons
 
 | `reason` | `sure` | What it means | What to do |
 |---|---|---|---|
-| `inside` | yes | Clearly in one zone | Use it |
+| `inside` | yes | In one zone on our map, and no other within 300 m | Use it |
 | `border` | no | In the first zone, but another is less than 300 m away. GPS can be off by that much | Ask, first zone on top |
 | `split` | no | No official source says exactly where the line is here (striped on the map) | Ask |
 | `offshore` | no | At sea, up to 5 km from land: the zones of the nearest land. Further out, `zones` is empty | Ask, even when there is only one |
@@ -109,8 +109,9 @@ Examples to try with `npm run zone`:
   different zone, the answer is `split`, not a guess.
 - **Zones that are only part of a district**, such as Pulau Tioman, Genting Highlands or Bario, are harder. Official lists
   name the places but seldom draw the lines. Named places get their zone, and unclear ground around them is `split`.
-- Some of those lines are our own judgement, for example how far around a named town its zone reaches. Every one is listed
-  in [`zones/splits.json`](../zones/splits.json) with its source, the reason, and how sure it is (`high`, `medium` or
+- Some of those lines are our own judgement, for example how far around a named town its zone reaches. **There, even a
+  `sure` answer rests on our judgement**, and is most likely to be wrong near the edge. Every such line is listed in
+  [`zones/splits.json`](../zones/splits.json) with its source, the reason, and how sure it is (`high`, `medium` or
   `open`).
 - **It can still be wrong**, because no complete official zone map is published. Let people change their zone, and follow
   your state's religious authority if it says otherwise.
@@ -121,8 +122,8 @@ expected, and an official source if you have one.
 
 ## All 69 zones
 
-Names follow e-Solat, and Jabatan Mufti Negeri Sarawak for Sarawak. On 30 December 2026 e-Solat still had Sarawak's
-9 old zones, so `esolat` is empty there. Don't use e-Solat's old Sarawak codes in its place: the zones are not the same.
+Names and `esolat` codes are e-Solat's own, read on 1 January 2027. In Sarawak they match Jabatan Mufti Negeri Sarawak's
+12 zones. e-Solat renumbered Selangor and Sarawak for 2027, so check its list again if times look wrong.
 
 ### Johor
 
@@ -206,15 +207,15 @@ Names follow e-Solat, and Jabatan Mufti Negeri Sarawak for Sarawak. On 30 Decemb
 
 | `code` | `esolat` | `name` |
 |---|---|---|
-| `SBH01` | `SBH01` | Bahagian Sandakan (Timur), Bukit Garam, Semawang, Temanggong, Tambisan, Bandar Sandakan, Sukau |
-| `SBH02` | `SBH02` | Beluran, Telupid, Pinangah, Terusan, Kuamut, Bahagian Sandakan (Barat) |
-| `SBH03` | `SBH03` | Lahad Datu, Silabukan, Kunak, Sahabat, Semporna, Tungku, Bahagian Tawau (Timur) |
-| `SBH04` | `SBH04` | Bandar Tawau, Balong, Merotai, Kalabakan, Bahagian Tawau (Barat) |
-| `SBH05` | `SBH05` | Kudat, Kota Marudu, Pitas, Pulau Banggi, Bahagian Kudat |
-| `SBH06` | `SBH06` | Gunung Kinabalu |
-| `SBH07` | `SBH07` | Kota Kinabalu, Ranau, Kota Belud, Tuaran, Penampang, Papar, Putatan, Bahagian Pantai Barat |
-| `SBH08` | `SBH08` | Pensiangan, Keningau, Tambunan, Nabawan, Bahagian Pendalaman (Atas) |
-| `SBH09` | `SBH09` | Beaufort, Kuala Penyu, Sipitang, Tenom, Long Pasia, Membakut, Weston, Bahagian Pendalaman (Bawah) |
+| `SBH01` | `SBH01` | Bahagian Sandakan (Timur), Tomanggong, Sukau, Bandar Sandakan, Samawang, Kota Kinabatangan, Bukit Garam |
+| `SBH02` | `SBH02` | Bahagian Sandakan (Barat), Terusan, Beluran, Kuamut, Jambongan, Paitan, Telupid, Tongod, Pinangah |
+| `SBH03` | `SBH03` | Bahagian Tawau (Timur), Tambisan, Sahabat, Tungku, Semporna, Silabukan, Kunak, Lahad Datu |
+| `SBH04` | `SBH04` | Bahagian Tawau (Barat), Balung, Bandar Tawau, Pulau Sebatik, Merotai, Kalabakan |
+| `SBH05` | `SBH05` | Bahagian Kudat, Pulau Banggi, Pitas, Kota Marudu, Matunggong, Kudat |
+| `SBH06` | `SBH06` | Gunung Kinabalu Ketinggian 4,101 m |
+| `SBH07` | `SBH07` | Bahagian Pantai Barat, Ranau, Kota Belud, Tuaran, Tamparuli, Kota Kinabalu, Putatan, Penampang, Papar |
+| `SBH08` | `SBH08` | Bahagian Pendalaman (Atas), Pensiangan, Nabawan, Sook, Sepulut, Tambunan, Keningau |
+| `SBH09` | `SBH09` | Bahagian Pendalaman (Bawah), Tenom, Long Pa Sia, Membakut, Beaufort, Kuala Penyu, Weston, Menumbok, Sipitang |
 
 ### Selangor
 
@@ -234,18 +235,18 @@ Names follow e-Solat, and Jabatan Mufti Negeri Sarawak for Sarawak. On 30 Decemb
 
 | `code` | `esolat` | `name` |
 |---|---|---|
-| `SWKBR` | none (Zon 1) | Bario, Ba'kelalan |
-| `SWK09` | none (Zon 2) | Merapok |
-| `SWK01` | none (Zon 3) | Lawas, Sundar, Trusan, Limbang, Nanga Mendamit |
-| `SWKBL` | none (Zon 4) | Sungai Asap, Long Murum, Long Busang, Belaga |
-| `SWK02` | none (Zon 5) | Miri, Bekenu, Sibuti, Marudi, Mulu, Subis, Beluru, Tinjar, Telang Usan, Long Lama, Long Bedian, Niah, Suai |
-| `SWK03` | none (Zon 6) | Sebauh, Pandan, Bintulu, Tatau |
-| `SWKKP` | none (Zon 7) | Bukit Mabong, Nanga Merit, Kapit, Song |
-| `SWK04` | none (Zon 8) | Balingian, Mukah, Oya, Dalat, Igan, Selangau, Kanowit, Sibu |
-| `SWK05` | none (Zon 9) | Matu, Daro, Julau, Bintangor, Pakan, Meradong, Sarikei, Tanjung Manis, Belawai, Rajang |
-| `SWK06` | none (Zon 10) | Kabong, Roban, Saratok, Nanga Budu, Pusa, Debak, Spaoh, Betong, Lubok Antu, Engkilili, Sri Aman, Lingga, Pantu |
-| `SWK07` | none (Zon 11) | Maludam, Sebuyau, Simunjan, Gedong, Tebedu, Balai Ringin, Serian, Sadong Jaya, Asajaya, Samarahan |
-| `SWK08` | none (Zon 12) | Siburan, Padawan, Bau, Kuching, Lundu, Sematan |
+| `SWKBR` | `SWK01` | Bario, Ba'kelalan |
+| `SWK09` | `SWK02` | Merapok |
+| `SWK01` | `SWK03` | Lawas, Sundar, Trusan, Limbang, Nanga Mendamit |
+| `SWKBL` | `SWK04` | Sungai Asap, Long Murum, Long Busang, Belaga |
+| `SWK02` | `SWK05` | Miri, Bekenu, Sibuti, Marudi, Mulu, Subis, Beluru, Tinjar, Telang Usan, Long Lama, Long Bedian, Niah, Suai |
+| `SWK03` | `SWK06` | Sebauh, Pandan, Bintulu, Tatau |
+| `SWKKP` | `SWK07` | Bukit Mabong, Nanga Merit, Kapit, Song |
+| `SWK04` | `SWK08` | Balingian, Mukah, Oya, Dalat, Igan, Selangau, Kanowit, Sibu |
+| `SWK05` | `SWK09` | Matu, Daro, Julau, Bintangor, Pakan, Meradong, Sarikei, Tanjung Manis, Belawai, Rajang |
+| `SWK06` | `SWK10` | Kabong, Roban, Saratok, Nanga Budu, Pusa, Debak, Spaoh, Betong, Lubok Antu, Engkilili, Sri Aman, Lingga, Pantu |
+| `SWK07` | `SWK11` | Maludam, Sebuyau, Simunjan, Gedong, Tebedu, Balai Ringin, Serian, Sadong Jaya, Asajaya, Samarahan |
+| `SWK08` | `SWK12` | Siburan, Padawan, Bau, Kuching, Lundu, Sematan |
 
 ### Terengganu
 

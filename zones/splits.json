@@ -2,7 +2,7 @@
   "about": "Lines inside districts that are in more than one zone. For each district the first matching area wins; the rest of the district has the zone in table.json. One code: certain. Several: no official source settles the line, so the caller must ask. sure: high = an official list names it and an existing border, or a whole island, fits it; medium = officially named or an official reference point, but with a radius, height or cut-off of our own; open = ask the authority.",
   "shapes": "admin [level, name]: an OpenStreetMap boundary. dun: a state constituency (DOSM open data). dosm: a district on DOSM's map. circle [lat, lon, km]. box [south, west, north, east]. above [lat, lon, km, metres]: ground at least that high within the circle. near [shape, km]. all / any / not combine them.",
   "sources": {
-    "zone list": "e-Solat (JAKIM) zone list, December 2026",
+    "zone list": "e-Solat (JAKIM) zone list, 1 January 2027. It moved Tambisan from SBH01, where Lampiran B had it, to SBH03, the zone of its district, Lahad Datu.",
     "Lampiran B": "JAKIM, Titik Rujukan Hitungan Waktu Solat, 19 April 2018, https://www.e-solat.gov.my/portalassets/files/Lampiran%20B.pdf",
     "alignment": "JAKIM, Penyelarasan Zon-zon Waktu Solat Seluruh Malaysia, 2007, https://www.islam.gov.my/images/documents/Penyelarasan-Zon-Waktu-Solat.pdf",
     "Sarawak": "Jabatan Mufti Negeri Sarawak, 2027 timetables (places per zone), https://muftinegeri.sarawak.gov.my/web/subpage/webpage_view/206",
@@ -68,10 +68,6 @@
     "Sabah/Kinabatangan": [
       {"codes": ["SBH01"], "where": {"all": [{"any": [{"dun": "N.59 Sukau"}, {"dun": "N.53 Sekong"}, {"dun": "N.60 Tungku"}, {"all": [{"dun": "N.58 Lamag"}, {"box": [4.8, 117.8, 6.3, 119.6]}]}]}, {"box": [5.35, 117.8, 6.5, 119.6]}]}, "why": "Bukit Garam, Sukau and Tomanggong (Temanggong), all named in SBH01, and the lower Kinabatangan between them.", "sure": "medium"},
       {"codes": ["SBH01", "SBH02"], "where": {"box": [4.5, 117, 6.5, 119.6]}, "why": "West of Bukit Garam towards Kuamut (SBH02), and the interior south of the river: no source draws the line.", "sure": "open"}
-    ],
-    "Sabah/Lahad Datu": [
-      {"codes": ["SBH01"], "where": {"circle": [5.45, 119.121, 3]}, "why": "Tambisan is named in SBH01, though it is in Lahad Datu district.", "sure": "medium"},
-      {"codes": ["SBH03", "SBH01"], "where": {"any": [{"circle": [5.45, 119.121, 20]}, {"dun": "N.59 Sukau"}]}, "why": "Around Tambisan: no source says how far its zone goes.", "sure": "open"}
     ],
     "Sarawak/Lawas": [
       {"codes": ["SWK09"], "where": {"any": [{"circle": [4.957, 115.506, 2]}, {"circle": [4.9611, 115.4861, 1]}]}, "why": "Merapok, and Kampung Patarikan, the zone's reference point.", "sure": "medium"},

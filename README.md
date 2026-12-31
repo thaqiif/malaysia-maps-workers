@@ -166,26 +166,26 @@ including cell edges and borders.
 
 ## Prayer-time zones
 
-`zones/zones.json` holds the borders of Malaysia's 69 prayer-time zones of 2027, merged from the districts. `src/zone.js`
-reads it without any network, so an app can carry both and never send a location anywhere. The Worker does not use them.
+Find the prayer-time zone (*zon waktu solat*) of a location, for all 69 zones of 2027. It runs inside your own app, so the
+location is never sent anywhere. It is separate from the Worker, which has no address for it.
 
-```js
-import { createZones } from "./src/zone.js";
-createZones(zonesJson)(3.0738, 101.5183); // { zones: ["SGRPT"], reason: "inside", state: "Selangor" }
+```sh
+npm run zone 3.0738,101.5183
 ```
 
-Only `inside` may be used without asking. The other answers list the choices for the user: `border` (another zone within
-300 m), `split` (no official source settles which one it is) and `offshore` (the zones of the nearest land; one zone here is
-still a guess, and further than 5 km out the list is empty). The codes are MY Waktu Solat's own.
+```jsonc
+// shortened
+{
+  "sure": true,
+  "message": "This point is in Petaling (Selangor).",
+  "zones": [{ "code": "SGRPT", "name": "Petaling", "state": "Selangor", "esolat": "SGR03" }]
+}
+```
 
-`zones/table.json` gives each district's zone, and `zones/splits.json` the lines inside districts that have more than one,
-each with its source and how sure it is. Where OpenStreetMap and the Department of Statistics Malaysia (DOSM) put the same
-ground in districts of different zones, both zones are offered.
+When `sure` is `false`, for example near a border, `zones` lists the choices to show the person.
 
-Rebuild after `npm run data` with `npm run zones`, then run `npm run check-zones`. It asks `src/zone.js` about millions of
-points and compares the answers with the pieces the build made and with the map's own district borders. That finds faults in
-the file and the lookup. It cannot tell whether a line in `splits.json` is right: only its source can. Both commands need
-the Python packages of `pipeline/requirements.txt`.
+**[Read the guide](docs/prayer-zones.md)**: a map, how to use it in your app, what each answer means, how far to trust it, and
+all 69 zones with their e-Solat codes.
 
 ## Updating the map
 

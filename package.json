@@ -18,6 +18,7 @@
     "test": "node --test test/*.test.js",
     "deploy": "npm run build && wrangler deploy",
     "data": "bash pipeline/build.sh",
+    "zone": "node scripts/zone.mjs",
     "zones": "python3 -I pipeline/build_zones.py data/malaysia.pickle zones data test/zones-truth.json",
     "check-zones": "python3 -I pipeline/check_zones.py data/malaysia.pickle data",
     "release-data": "bash scripts/release-data.sh"

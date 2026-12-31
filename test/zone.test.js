@@ -5,7 +5,13 @@ import test from "node:test";
 import { createZones, NEAR_M } from "../src/zone.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
-const zoneAt = createZones(read("../zones/zones.json"));
+const names = read("../zones/names.json");
+const lookUp = createZones(read("../zones/zones.json"), names);
+/** The answer with only the codes of its zones. */
+const zoneAt = (lat, lon) => {
+  const got = lookUp(lat, lon);
+  return { ...got, zones: got.zones.map((z) => z.code) };
+};
 const table = read("../zones/table.json");
 const splits = Object.values(read("../zones/splits.json").splits).flat();
 const truth = read("./zones-truth.json");
@@ -17,14 +23,14 @@ test("every place, random point and border point gets the zone its district is i
   for (const [name, lat, lon, codes, state] of truth) {
     const got = zoneAt(lat, lon);
     const at = `${name} ${lat},${lon}: ${JSON.stringify(got)} wanted ${codes}`;
-    seen[got?.reason ?? "outside"]++;
+    seen[got.reason]++;
     // "Safe to use" must never be wrong, however close the border is.
-    if (got?.reason === "inside" && codes?.length) assert.ok(same(got.zones, codes), at);
+    if (got.reason === "inside" && codes?.length) assert.ok(same(got.zones, codes), at);
     // Everywhere else the right zone must be among the choices.
-    else if (got && codes?.length) assert.ok(codes.every((c) => got.zones.includes(c)), at);
+    else if (got.reason !== "outside" && codes?.length) assert.ok(codes.every((c) => got.zones.includes(c)), at);
     // Only a point on the very edge of the country or on the waterline may flip.
-    else if (!got !== (codes === null) || got?.reason === "inside") flipped++;
-    if (got?.state && state && got.reason !== "border") assert.equal(got.state, state, at);
+    else if ((got.reason === "outside") !== (codes === null) || got.reason === "inside") flipped++;
+    if (got.state && state && got.reason !== "border") assert.equal(got.state, state, at);
   }
   console.log(seen, { flipped, points: truth.length });
   assert.ok(flipped < 40, `${flipped} points changed sides at the country's edge`);
@@ -51,7 +57,7 @@ test("known places", () => {
     [4.4210, 101.3870, ["PHG06"]], // Ringlet
     [5.9804, 116.0735, ["SBH07"]], // Kota Kinabalu
   ];
-  for (const [lat, lon, want] of cases) assert.deepEqual(zoneAt(lat, lon)?.zones, want, `${lat},${lon}`);
+  for (const [lat, lon, want] of cases) assert.deepEqual(zoneAt(lat, lon).zones, want, `${lat},${lon}`);
 });
 
 test("places the official lists name, inside districts of another zone", () => {
@@ -73,7 +79,7 @@ test("places the official lists name, inside districts of another zone", () => {
   ];
   for (const [lat, lon, want] of cases) {
     const got = zoneAt(lat, lon);
-    assert.ok(got?.zones[0] === want && got.reason !== "split", `${lat},${lon} ${want}: ${JSON.stringify(got)}`);
+    assert.ok(got.zones[0] === want && got.reason !== "split", `${lat},${lon} ${want}: ${JSON.stringify(got)}`);
   }
 });
 
@@ -101,13 +107,48 @@ test("where nobody has settled the line it asks; neighbours and bad input get no
     assert.ok(got.reason === "split" && zones.every((z) => got.zones.includes(z)), `${lat},${lon}: ${JSON.stringify(got)}`);
   }
   // The nearest land is another state's: both are offered.
-  assert.deepEqual(zoneAt(5.34, 115.3369), { zones: ["WLY02", "SBH09"], reason: "offshore", state: "Sabah" });
+  const at = (lat, lon) => {
+    const { zones, reason, state } = zoneAt(lat, lon);
+    return { zones, reason, state };
+  };
+  assert.deepEqual(at(5.34, 115.3369), { zones: ["WLY02", "SBH09"], reason: "offshore", state: "Sabah" });
   assert.deepEqual(zoneAt(4.9912, 115.4409).zones.toSorted(), ["SBH09", "SWK01", "SWK09"]);
-  assert.deepEqual(zoneAt(5.91, 102.74), { zones: ["TRG02"], reason: "offshore", state: null }); // off Pulau Perhentian
-  assert.equal(zoneAt(1.4360, 103.7860), null); // Woodlands, Singapore
-  assert.equal(zoneAt(6.0220, 101.9640), null); // Su-ngai Kolok, Thailand
-  assert.equal(zoneAt(4.9031, 114.9398), null); // Bandar Seri Begawan
-  assert.equal(zoneAt(0, 0), null);
-  assert.equal(zoneAt(Number.NaN, 101), null);
+  assert.deepEqual(at(5.91, 102.74), { zones: ["TRG02"], reason: "offshore", state: null }); // off Pulau Perhentian
+  const outside = { zones: [], reason: "outside", state: null };
+  assert.deepEqual(at(1.4360, 103.7860), outside); // Woodlands, Singapore
+  assert.deepEqual(at(6.0220, 101.9640), outside); // Su-ngai Kolok, Thailand
+  assert.deepEqual(at(4.9031, 114.9398), outside); // Bandar Seri Begawan
+  assert.deepEqual(at(0, 0), outside);
+  assert.throws(() => zoneAt(Number.NaN, 101), TypeError);
+  assert.throws(() => zoneAt("3.07", "101.5"), TypeError);
   assert.ok(NEAR_M >= 200);
+});
+
+test("the answer explains itself", () => {
+  assert.deepEqual(lookUp(3.0738, 101.5183), {
+    sure: true,
+    reason: "inside",
+    message: "This point is in Petaling (Selangor).",
+    state: "Selangor",
+    zones: [{ code: "SGRPT", name: "Petaling", state: "Selangor", esolat: "SGR03" }],
+  });
+  for (const [name, lat, lon] of truth) {
+    const got = lookUp(lat, lon);
+    assert.equal(got.sure, got.reason === "inside", name);
+    assert.ok(!got.sure || got.zones.length === 1, name);
+    assert.ok(got.zones.every((z) => z?.name && z.state && got.message.includes(z.name)), `${name}: ${got.message}`);
+    assert.ok(!/undefined|null/.test(got.message), got.message);
+  }
+});
+
+test("every zone has a name, and the guide lists it", () => {
+  const codes = new Set(read("../zones/zones.json").areas.flatMap(([c]) => c));
+  assert.deepEqual(Object.keys(names.zones).toSorted(), [...codes].toSorted());
+  const official = Object.values(names.zones).map((z) => z.esolat ?? `Zon ${z.sarawak_zone}`);
+  assert.equal(new Set(official).size, 69);
+  const guide = readFileSync(new URL("../docs/prayer-zones.md", import.meta.url), "utf8");
+  for (const [code, z] of Object.entries(names.zones)) {
+    const row = `| \`${code}\` | ${z.esolat ? `\`${z.esolat}\`` : `none (Zon ${z.sarawak_zone})`} | ${z.name} |`;
+    assert.ok(guide.includes(row), `docs/prayer-zones.md needs the row: ${row}`);
+  }
 });

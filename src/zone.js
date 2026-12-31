@@ -1,5 +1,5 @@
-// Which prayer-time zone a coordinate is in, from zones/zones.json (pipeline/build_zones.py). Pure: no I/O, no network,
-// so a bot can carry the file and never send a location anywhere.
+// Which prayer-time zone a coordinate is in, from zones/zones.json (pipeline/build_zones.py) and zones/names.json.
+// Pure: no I/O, no network, so an app can carry the files and never send a location anywhere. See docs/prayer-zones.md.
 const SCALE = 1e5;
 /** Phone GPS and the map are both a little off, so this close to another zone the user should choose. */
 export const NEAR_M = 300;
@@ -14,8 +14,33 @@ function segmentDistance(ax, ay, bx, by) {
   return Math.hypot(ax + t * dx, ay + t * dy);
 }
 
-/** Prepare the file once; then `zoneAt(lat, lon)` per point. */
-export function createZones(data) {
+/** The answer in one plain sentence, for people reading logs or trying it out. */
+function describe(reason, zones) {
+  const names = zones.map((z) => `${z.name} (${z.state})`);
+  const near = `less than ${NEAR_M} m from`;
+  switch (reason) {
+    case "inside":
+      return `This point is in ${names[0]}.`;
+    case "border":
+      return `This point is in ${names[0]}, but ${near} ${names.slice(1).join("; and ")}. Ask which one applies.`;
+    case "split":
+      return `No official source says exactly which zone this point is in. Ask which one applies: ${names.join("; or ")}.`;
+    case "offshore":
+      return zones.length
+        ? `This point is at sea. Ask, starting with the nearest land: ${names.join("; or ")}.`
+        : `This point is at sea, more than ${OFFSHORE_M / 1000} km from land. No zone applies.`;
+    default:
+      return "This point is outside Malaysia.";
+  }
+}
+
+/** Prepare zones.json and names.json once; then `zoneAt(lat, lon)` per point. */
+export function createZones(data, names) {
+  const details = new Map(Object.entries(names.zones).map(([code, zone]) => [code, { code, ...zone }]));
+  const answer = (reason, codes, state) => {
+    const zones = codes.map((code) => details.get(code));
+    return { sure: reason === "inside", reason, message: describe(reason, zones), state, zones };
+  };
   const areas = data.areas.map(([codes, states, rings]) => ({
     codes,
     states,
@@ -58,14 +83,15 @@ export function createZones(data) {
   }
 
   /**
-   * Null outside Malaysia. Otherwise `zones`, nearest first, and why. Only `inside` may be used without asking:
-   *  inside   one zone, and no other within NEAR_M
+   * `zones` are the possible zones, best first. Only when `sure` is true may the first be used without asking.
+   *  inside   one zone, and no other within NEAR_M (the only `sure` one)
    *  border   inside the first, but the others are within NEAR_M
    *  split    no official source settles which of these it is
    *  offshore at sea: the zones of the nearest land. Can be one zone, or none further out than OFFSHORE_M
+   *  outside  not in Malaysia: no zones
    */
   return function zoneAt(lat, lon) {
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new TypeError("zoneAt needs two numbers: latitude, longitude");
     const px = lon * SCALE;
     const py = lat * SCALE;
     const kx = (111320 * Math.cos((lat * Math.PI) / 180)) / SCALE;
@@ -77,7 +103,7 @@ export function createZones(data) {
         .sort((a, b) => a.d - b.d);
     const near = measure(NEAR_M);
     const home = near.find(({ d }) => d === 0)?.area;
-    if (!home) return null;
+    if (!home) return answer("outside", [], null);
     const unique = (list) => [...new Set(list.flatMap(({ area }) => area.codes))];
 
     if (home.codes.length === 0) {
@@ -86,10 +112,10 @@ export function createZones(data) {
       const off = measure(OFFSHORE_M).filter(({ area }) => area.codes.length);
       const own = off.find(({ area }) => area.states.includes(state)) ?? off[0];
       const zones = unique(off.filter(({ d }) => d <= own.d + NEAR_M));
-      return { zones, reason: "offshore", state };
+      return answer("offshore", zones, state);
     }
     const zones = unique([{ area: home }, ...near]);
     const reason = home.codes.length > 1 ? "split" : zones.length > 1 ? "border" : "inside";
-    return { zones, reason, state: home.states.length === 1 ? home.states[0] : null };
+    return answer(reason, zones, home.states.length === 1 ? home.states[0] : null);
   };
 }

@@ -164,6 +164,29 @@ including cell edges and borders.
 - A search by type measures to a place's centre. `nearby` in a point's answer measures to its edge.
 - Kuala Lumpur, Putrajaya, Labuan and Perlis have no `district` in the data. `division` is for Sabah and Sarawak.
 
+## Prayer-time zones
+
+Find the prayer-time zone (*zon waktu solat*) of a location, for all 69 zones of 2027. It runs inside your own app, so the
+location is never sent anywhere. It is separate from the Worker, which has no address for it.
+
+```sh
+npm run zone 3.0738,101.5183
+```
+
+```jsonc
+// shortened
+{
+  "sure": true,
+  "message": "This point is in Petaling (Selangor).",
+  "zones": [{ "code": "SGRPT", "name": "Petaling", "state": "Selangor", "esolat": "SGR03" }]
+}
+```
+
+When `sure` is `false`, for example near a border, `zones` lists the choices to show the person.
+
+**[Read the guide](docs/prayer-zones.md)**: a map, how to use it in your app, what each answer means, how far to trust it, and
+all 69 zones with their e-Solat codes.
+
 ## Updating the map
 
 Get the latest published data and redeploy:
@@ -183,9 +206,16 @@ Ideas for later are in [PLAN.md](PLAN.md).
 
 ## Licence
 
-- **Code:** [MIT](LICENSE).
+- **Code:** [MIT](LICENSE). It does not cover the map data, nor the files made from it in this repository:
+  `zones/zones.json` and `test/zones-truth.json` are under the ODbL.
 - **Map data:** © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright), via
   [Geofabrik](https://download.geofabrik.de/). Show "© OpenStreetMap contributors" wherever you use the results. If you
   publish a changed version of the database, it must stay under the ODbL.
+- **Prayer-time zones:** the map data above, with district and constituency borders from the Department of Statistics
+  Malaysia ([licence](https://github.com/dosm-malaysia/data-open/blob/main/LICENSE.md)) and heights from
+  [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md): global GMTED2010 and SRTM terrain data
+  courtesy of the U.S. Geological Survey; global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.
+  `zones/splits.json` lists the sources of each line. The geoBoundaries sub-district map (MYS ADM3), whose licence is
+  unclear, was only compared with; nothing here comes from it.
 
-Not affiliated with Cloudflare or OpenStreetMap.
+Not affiliated with Cloudflare or OpenStreetMap, and not an official source of prayer times or zones.

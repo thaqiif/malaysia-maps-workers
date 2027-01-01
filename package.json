@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Reverse geocoding and nearby search for Malaysia on one Cloudflare Worker. No database, no API key.",
   "private": true,
-  "license": "MIT",
+  "license": "MIT AND ODbL-1.0",
   "type": "module",
   "repository": {
     "type": "git",
@@ -18,6 +18,9 @@
     "test": "node --test test/*.test.js",
     "deploy": "npm run build && wrangler deploy",
     "data": "bash pipeline/build.sh",
+    "zone": "node scripts/zone.mjs",
+    "zones": "python3 -I pipeline/build_zones.py data/malaysia.pickle zones data test/zones-truth.json",
+    "check-zones": "python3 -I pipeline/check_zones.py data/malaysia.pickle data",
     "release-data": "bash scripts/release-data.sh"
   },
   "dependencies": {

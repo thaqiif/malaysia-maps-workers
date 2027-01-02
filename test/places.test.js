@@ -66,6 +66,13 @@ test("a missing cell is a 500, not 'outside'", async () => {
   const res = await worker.fetch(new Request("https://x.test/reverse?lat=3.1579&lon=101.7116"), broken);
   assert.equal(res.status, 500);
 });
+test("/try is a page that only talks to this Worker", async () => {
+  const res = await worker.fetch(new Request("https://x.test/try"), env);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /^text\/html/);
+  assert.match(res.headers.get("content-security-policy"), /connect-src 'self'/);
+  assert.match(await res.text(), /<title>Malaysia maps tester/);
+});
 test("other paths and methods", async () => {
   assert.equal((await get("/nope")).status, 404);
   assert.equal((await get("/reverse", { method: "POST" })).status, 405);

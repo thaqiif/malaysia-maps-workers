@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Malaysia maps tester</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071426);--ink:light-dark(#0c1a2e,#eaf1fb);--soft:light-dark(#52637a,#a3b4ca);--rule:light-dark(#d5dde8,#21354f);--sign:light-dark(#0a4da3,#0b3a78);--go:#ffd100;--link:light-dark(#0a4da3,#8fc0ff);--code:light-dark(#f1f4f9,#0e2038)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+header,main{padding:clamp(20px,3vw,36px) max(16px,calc((100vw - 1180px)/2))}
+header{background:var(--sign);color:#fff}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:800;margin:0 0 18px}
+h2{font-size:24px;line-height:1.2;margin:0 0 4px}
+[hidden]{display:none!important}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+nav a{color:#fff;text-decoration:none;font-weight:600;padding:10px 14px;min-height:44px;border:2px solid #ffffff59;border-radius:8px}
+nav a[aria-current]{background:#fff;color:#0a4da3;border-color:#fff}
+.fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:block;font-weight:600;flex:1 1 130px}label.wide{flex:4 1 260px}
+input,textarea{display:block;width:100%;font:16px Overpass,Arial,sans-serif;padding:10px 12px;min-height:46px;border:0;border-radius:8px;background:#fff;color:#0c1a2e;margin-top:4px}
+textarea{min-height:112px;resize:vertical}
+button,.go{font:600 16px Overpass,Arial,sans-serif;min-height:46px;padding:10px 18px;border-radius:8px;border:0;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.go{background:var(--go);color:#111;font-weight:800}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.ex button:not(.go){background:#ffffff24;color:#fff;min-height:44px;padding:8px 14px}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+main :focus-visible{outline-color:var(--link)}
+.req{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:18px;border-bottom:1px solid var(--rule);margin-bottom:22px}
+.req code{flex:1 1 280px;background:var(--code);padding:12px;border-radius:8px}
+code,pre{font:14px/1.5 "Overpass Mono",Consolas,monospace}code{overflow-wrap:anywhere}
+.req button{background:var(--code);color:var(--ink)}
+#note{color:var(--soft);margin:0 0 16px;max-width:70ch}
+.out{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.out.one{grid-template-columns:minmax(0,1fr)}
+ol{list-style:none;margin:12px 0 0;padding:0}
+li{padding:12px 0;border-top:1px solid var(--rule);display:flex;gap:14px;justify-content:space-between}
+li b,dd b{font-weight:600}small{display:block;color:var(--soft);font-size:14px}
+li span:last-child{white-space:nowrap;font-weight:600}
+dl{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr);gap:0 16px;margin:12px 0 0}
+dt,dd{margin:0;padding:10px 0;border-top:1px solid var(--rule)}dt{color:var(--soft)}
+a{color:var(--link)}
+svg{width:100%;height:auto;display:block;background:var(--sign);border-radius:12px}
+svg text{font:600 13px Overpass,Arial,sans-serif;fill:#fff}
+details{margin-top:28px;border-top:1px solid var(--rule)}summary{cursor:pointer;font-weight:600;padding:14px 0;min-height:44px}
+pre{overflow:auto;max-height:480px;background:var(--code);padding:14px;border-radius:8px;margin:0}
+@media(max-width:760px){.out{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header>
+<h1>Malaysia maps tester</h1>
+<nav id="tabs" aria-label="Tools"></nav>
+<form id="form" autocomplete="off">
+<div class="fields" data-tab="search"><label class="wide">Name<input id="s-q" value="suria klcc" maxlength="100"></label><label>Near (optional)<input id="s-at" placeholder="3.1579,101.7116"></label><label>How many<input id="s-limit" type="number" min="1" max="20" value="10"></label></div>
+<div class="fields" data-tab="here"><label class="wide">Latitude, longitude<input id="h-at" value="5.4141,100.3288"></label></div>
+<div class="fields" data-tab="nearby"><label class="wide">Type of place<input id="n-type" value="petrol" list="kinds"></label><label>Around<input id="n-at" value="3.1579,101.7116"></label><label>Within (metres)<input id="n-radius" type="number" min="1" max="50000" value="2000"></label><label>How many<input id="n-limit" type="number" min="1" max="50" value="10"></label></div>
+<div class="fields" data-tab="area"><label class="wide">Latitude, longitude<input id="a-at" value="3.1579,101.7116"></label><label>Set of areas<input id="a-set" value="prayer-zones"></label></div>
+<div class="fields" data-tab="many"><label class="wide">Points, one per line (up to 100)<textarea id="m-points">1.4655,103.7578
+5.9804,116.0735
+1.4382,103.789</textarea></label></div>
+<div class="fields" data-tab="lists"><label class="wide">List<input id="l-path" value="areas/prayer-zones" list="lists"></label></div>
+<datalist id="kinds"></datalist><datalist id="lists"><option>types<option>areas<option>areas/prayer-zones</datalist>
+<div class="ex"><button class="go" id="run">Get the answer</button><button type="button" id="me" hidden>Use my location</button></div>
+<div class="ex" id="examples"></div>
+</form>
+</header>
+<main>
+<div class="req"><code id="url"></code><button type="button" id="copy-url">Copy address</button><button type="button" id="copy-curl">Copy curl</button></div>
+<p id="note" role="status"></p>
+<div class="out" id="out"><section id="answer"></section><div id="plot"></div></div>
+<details id="raw"><summary>Full answer (JSON)</summary><pre id="json"></pre></details>
+</main>
+<script>{
+// Served by the Worker at /try, so it asks the Worker it came from.
+const BASE=location.origin;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TABS={search:'Search by name',here:'What is here?',nearby:'Nearby',area:'Which area?',many:'Many points',lists:'Lists'};
+// Each example: button text, then field values.
+const EX={
+ search:[['Half typed',{'s-q':'suria kl','s-at':''}],['Short form',{'s-q':'jln ampang','s-at':''}],['Typo',{'s-q':'sunway pyrmid','s-at':''}],['Shop in a town',{'s-q':'7-eleven ipoh','s-at':''}],['Closest 7-Eleven in Ipoh',{'s-q':'7-eleven','s-at':'4.5975,101.0901'}],['English name',{'s-q':'petronas twin towers','s-at':''}]],
+ here:[['George Town',{'h-at':'5.4141,100.3288'}],['KLCC',{'h-at':'3.1579,101.7116'}],['Kota Kinabalu',{'h-at':'5.9804,116.0735'}],['Singapore (outside)',{'h-at':'1.4382,103.789'}]],
+ nearby:[['Petrol, KLCC',{'n-type':'petrol','n-at':'3.1579,101.7116'}],['Masjid, Shah Alam',{'n-type':'masjid','n-at':'3.0738,101.5183'}],['Food, George Town',{'n-type':'food','n-at':'5.4141,100.3288'}],['ATM or bank, Ipoh',{'n-type':'atm,bank','n-at':'4.5975,101.0901'}]],
+ area:[['KLCC',{'a-at':'3.1579,101.7116'}],['Kota Bharu',{'a-at':'6.1254,102.2386'}],['Kuching',{'a-at':'1.5574,110.344'}]],
+ many:[['JB, Kota Kinabalu, Singapore',{'m-points':'1.4655,103.7578\n5.9804,116.0735\n1.4382,103.789'}]],
+ lists:[['Prayer zones',{'l-path':'areas/prayer-zones'}],['Sets of areas',{'l-path':'areas'}],['All place types',{'l-path':'types'}]]};
+$('kinds').innerHTML='petrol,masjid,surau,food,grocery,train,bus,atm,bank,hospital,clinic,pharmacy,school,hotel,cafe,ev_charger,church,temple,toilets,parking'.split(',').map(k=>'<option>'+k).join('');
+let tab='search',turn=0;
+const val=id=>$(id).value.trim();
+const point=s=>s.replace(/\s/g,'').split(',').map(encodeURIComponent).join(',');
+function request(){
+ if(tab==='search'){const q=new URLSearchParams({q:val('s-q')});const[a,b]=val('s-at').split(',');if(val('s-at')){q.set('lat',(a??'').trim());q.set('lon',(b??'').trim())}if(val('s-limit'))q.set('limit',val('s-limit'));return{path:'/search?'+q}}
+ if(tab==='here')return{path:'/'+point(val('h-at'))};
+ if(tab==='nearby'){const q=new URLSearchParams();if(val('n-radius'))q.set('radius',val('n-radius'));if(val('n-limit'))q.set('limit',val('n-limit'));return{path:`/${point(val('n-at'))}/${val('n-type').split(',').map(t=>encodeURIComponent(t.trim())).join(',')}?${q}`}}
+ if(tab==='area')return{path:`/${point(val('a-at'))}/in/${encodeURIComponent(val('a-set'))}`};
+ if(tab==='many')return{path:'/batch',body:JSON.stringify({points:$('m-points').value.split('\n').map(s=>s.trim()).filter(Boolean)})};
+ return{path:'/'+val('l-path').replace(/^\/+/,'').split('/').map(encodeURIComponent).join('/')};
+}
+const curl=r=>r.body?`curl -X POST "${BASE}${r.path}" -d '${r.body.replace(/'/g,"'\\''")}'`:`curl "${BASE}${r.path}"`;
+function showRequest(){
+ const r=request();$('url').textContent=r.body?'POST '+BASE+r.path:BASE+r.path;
+ $('me').hidden=tab==='many'||tab==='lists';
+}
+const dist=m=>m==null?'':m<1000?Math.round(m)+' m':(m/1000).toFixed(m<10000?1:0)+' km';
+const osm=(name,u)=>/^https:\/\/www\.openstreetmap\.org\//.test(u??'')?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(name||'No name')}</a>`:`<b>${esc(name||'No name')}</b>`;
+const row=(title,sub,end='')=>`<li><span>${title}<small>${esc(sub)}</small></span><span>${esc(end)}</span></li>`;
+const facts=f=>'<dl>'+f.filter(x=>x[1]).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')+'</dl>';
+const thing=(o,n=o?.name)=>o&&n?`${n}${o.distance_m!=null?', '+dist(o.distance_m)+' away':''}`:'';
+function render(b){
+ if(b.error)return`<h2>${esc(b.error)}</h2>`+(b.hint?`<p>${esc(b.hint)}</p>`:'');
+ if(tab==='search'||tab==='nearby'){
+  const extra=b.corrected?`Searched for “${b.corrected}” instead.`:b.partial?'One of your words was not found, so these are the closest matches.':'';
+  return`<h2>${b.count?b.count+(b.count===1?' place':' places'):'Nothing found'}</h2>${extra?`<p>${esc(extra)}</p>`:''}<ol>`+b.results.map(r=>row(osm(r.name,r.osm),[r.type,r.area??r.details?.address].filter(Boolean).join(' · '),dist(r.distance_m))).join('')+'</ol>';
+ }
+ if(tab==='here')return`<h2>${esc(b.display_name)}</h2>`+facts([['Road',thing(b.road,b.road?.name??b.road?.ref)],['Postcode',thing(b.nearest_postcode,b.nearest_postcode?.postcode)],['Town',thing(b.nearest_town)],['District',b.district],['State',b.state],['Inside',(b.inside??[]).map(x=>x.name).join(', ')],['Nearby',(b.nearby??[]).map(x=>`${x.name} (${dist(x.distance_m)})`).join(', ')]]);
+ if(tab==='area')return`<h2>${esc((b.areas??[]).map(a=>a.name).join(' or ')||'Not in any area')}</h2><p>${b.sure?'Sure':'Not sure: let the person choose'}${b.reason?' ('+esc(b.reason)+')':''}</p><ol>`+(b.areas??[]).map(a=>row(`<b>${esc(a.name)}</b>`,a.region??'',a.code??a.id)).join('')+'</ol>';
+ if(tab==='many')return`<h2>${b.results.length} points</h2><ol>`+b.results.map(r=>row(`<b>${esc(r.display_name??r.error)}</b>`,r.hint??`${r.lat}, ${r.lon}`)).join('')+'</ol>';
+ const list=b.types??b.areas??b.sets??[];
+ return`<h2>${list.length} ${b.types?'types':b.areas?'areas':'sets'}</h2><ol>`+list.map(x=>row(`<b>${esc(x.type??x.name??x.title)}</b>`,x.region??x.about??'',x.count??x.code??x.id??'')).join('')+'</ol>';
+}
+// Results to scale around a centre, north up.
+function plot(b){
+ const pts=(b.results??[]).filter(r=>r.lat!=null&&r.type&&r.distance_m!=null);
+ if(!pts.length||b.lat===undefined&&!val('s-at'))return'';
+ const[lat,lon]=b.lat!==undefined?[b.lat,b.lon]:val('s-at').split(',').map(Number);
+ const max=Math.max(...pts.map(p=>p.distance_m),50),step=[50,100,200,500,1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5].find(s=>max/s<=3.2)??1e6;
+ const R=Math.ceil(max/step)*step,k=210/R,c=250;
+ let s='';for(let r=step;r<=R;r+=step)s+=`<circle cx="${c}" cy="${c}" r="${r*k}" fill="none" stroke="#fff" stroke-opacity=".3"/><text x="${c}" y="${c-r*k-5}" text-anchor="middle" opacity=".8">${dist(r)}</text>`;
+ const taken=[];
+ pts.forEach((p,i)=>{const x=c+(p.lon-lon)*111320*Math.cos(lat*Math.PI/180)*k,y=c-(p.lat-lat)*110574*k;
+  s+=`<circle cx="${x}" cy="${y}" r="7" fill="#ffd100" stroke="#111"><title>${esc(p.name)}, ${dist(p.distance_m)}</title></circle>`;
+  const name=(p.name??'').slice(0,20),w=name.length*7.2,left=x>c?x-12-w:x+12;
+  const box=[left,y-9,left+w,y+9];if(name&&i<8&&box[0]>4&&box[2]<496&&!taken.some(t=>box[0]<t[2]&&box[2]>t[0]&&box[1]<t[3]&&box[3]>t[1])){taken.push(box);s+=`<text x="${left}" y="${y+5}">${esc(name)}</text>`}});
+ return`<svg viewBox="0 0 500 500" role="img" aria-label="Results plotted by distance and direction">${s}<path d="M${c-9} ${c}h18M${c} ${c-9}v18" stroke="#fff" stroke-width="3"/></svg>`;
+}
+function show(b,note){
+ $('note').textContent=note;
+ if(!b){$('answer').innerHTML=$('plot').innerHTML='';$('raw').hidden=true;return}
+ try{$('answer').innerHTML=render(b);$('plot').innerHTML=plot(b)}catch{$('answer').innerHTML='<h2>See the full answer below</h2>';$('plot').innerHTML=''}
+ $('out').classList.toggle('one',!$('plot').innerHTML);$('json').textContent=JSON.stringify(b,null,2);$('raw').hidden=false;
+}
+async function run(){
+ showRequest();const r=request(),mine=++turn;
+ $('note').textContent='Asking…';const t=performance.now();
+ try{const res=await fetch(BASE+r.path,r.body?{method:'POST',body:r.body}:{});const b=await res.json();if(mine===turn)show(b,`Live answer in ${Math.round(performance.now()-t)} ms, status ${res.status}.`)}
+ catch{if(mine===turn)show(null,'No answer came back. Check your connection and try again.')}
+}
+function pick(){
+ const h=location.hash.slice(1);tab=Object.hasOwn(TABS,h)?h:'search';
+ $('tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${v}</a>`).join('');
+ document.querySelectorAll('[data-tab]').forEach(e=>e.hidden=e.dataset.tab!==tab);
+ $('examples').innerHTML=EX[tab].map((e,i)=>`<button type="button" data-i="${i}">${esc(e[0])}</button>`).join('');
+ run();
+}
+$('examples').addEventListener('click',e=>{const i=e.target.dataset.i;if(i===undefined)return;for(const[k,v]of Object.entries(EX[tab][i][1]))$(k).value=v;run()});
+$('form').addEventListener('submit',e=>{e.preventDefault();run()});
+$('form').addEventListener('input',showRequest);
+$('me').addEventListener('click',()=>{$('note').textContent='Finding you…';if(!navigator.geolocation)return void($('note').textContent='This browser can’t share your location.');navigator.geolocation.getCurrentPosition(p=>{$({search:'s-at',here:'h-at',nearby:'n-at',area:'a-at'}[tab]).value=p.coords.latitude.toFixed(5)+','+p.coords.longitude.toFixed(5);run()},()=>{$('note').textContent='Your location was not shared. You can type the coordinates.'})});
+const copy=async(b,t)=>{const was=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Select and copy it';}setTimeout(()=>b.textContent=was,1500)};
+$('copy-url').addEventListener('click',e=>copy(e.target,BASE+request().path));
+$('copy-curl').addEventListener('click',e=>copy(e.target,curl(request())));
+addEventListener('hashchange',pick);pick();
+}</script>
+</body></html>

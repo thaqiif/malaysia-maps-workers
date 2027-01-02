@@ -41,6 +41,8 @@ it in your file first.
 npm run find delivery-zones 3.15,101.69
 ```
 
+South of the equator, add `--` first: `npm run find -- my-set -16.5,179.5`.
+
 ```json
 {
   "sure": true,

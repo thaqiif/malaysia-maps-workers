@@ -8,6 +8,7 @@ const [lat, lon] = rest.join(",").split(/[\s,]+/).map(Number);
 const known = /^[a-z0-9-]+$/.test(set) && existsSync(new URL(`${set}/borders.json`, root));
 if (!known || !Number.isFinite(lat) || !Number.isFinite(lon)) {
   console.error("Usage: npm run find prayer-zones 3.0738,101.5183   (latitude first, as Google Maps copies it)");
+  console.error("South of the equator, add -- first: npm run find -- my-set -16.5,179.5");
   console.error(`Sets: ${readdirSync(root).join(", ")}`);
   process.exit(1);
 }

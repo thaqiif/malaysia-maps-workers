@@ -13,7 +13,7 @@
     "dataUrl": "https://github.com/thaqiif/malaysia-maps-workers/releases/download/data-v1/map-data.tar.gz"
   },
   "scripts": {
-    "build": "node scripts/get-data.mjs && node scripts/copy-areas.mjs",
+    "build": "node scripts/get-data.mjs",
     "dev": "npm run build && wrangler dev",
     "test": "node scripts/copy-areas.mjs && node --test test/*.test.js",
     "deploy": "npm run build && wrangler deploy",

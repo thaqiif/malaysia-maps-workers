@@ -35,6 +35,8 @@ deployment some requests can be slow or fail while the files spread across Cloud
 
 Replace the address with your own, or run `npm run dev` and use `http://localhost:8787`.
 
+**Easiest:** open `/try` in a browser. It is a page with examples for every endpoint.
+
 | Endpoint | Answers |
 |---|---|
 | `/3.1579,101.7116` | What is at this point? |
@@ -202,7 +204,7 @@ for the prayer-time zones, less for a small set of your own.
 
 | Plan | Good for |
 |---|---|
-| Workers Free | Trying it out. The 14,043 files fit (the limit is 20,000), but a large `/batch`, an unusual search, or the first question about a large set of areas, can exceed the 10 ms CPU limit |
+| Workers Free | Trying it out. The 14,120 files fit (the limit is 20,000), but a large `/batch`, an unusual search, or the first question about a large set of areas, can exceed the 10 ms CPU limit |
 | Workers Paid ($5/month) | 10 million requests a month included, then roughly $0.32 per million lookups |
 
 **Your deployment is open to anyone who knows its address.** Put a rate limit or a key in front if that worries you.

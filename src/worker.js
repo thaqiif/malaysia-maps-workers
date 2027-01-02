@@ -258,10 +258,28 @@ const usage = () =>
       "GET /search?q=suria+klcc": "Find a place by name. Add &lat= and &lon= to prefer closer ones",
       "GET /types": "Every type you can search for",
       "GET /3.1579,101.7116/in/prayer-zones": "Which area of a set this location is in",
+      "GET /try": "A page to try all of this in a browser",
       "GET /areas": "Every set of areas, and /areas/prayer-zones for all that is in one",
     },
     ...ABOUT,
   });
+
+// Map data is written by strangers, so the page may only run its own script and only talk to this Worker.
+const PAGE_HEADERS = {
+  "content-type": "text/html; charset=utf-8",
+  "cache-control": "public, max-age=3600",
+  "content-security-policy":
+    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; " +
+    "font-src https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "x-content-type-options": "nosniff",
+};
+
+/** A page to try every endpoint from a browser. */
+async function tryPage(url, env) {
+  const file = await env.ASSETS.fetch(new URL("/try.html", url));
+  if (!file.ok) throw new Error(`Could not read /try.html: status ${file.status}`);
+  return new Response(file.body, { headers: PAGE_HEADERS });
+}
 
 const ROUTES = {
   "/": { GET: usage },
@@ -270,6 +288,7 @@ const ROUTES = {
   "/search": { GET: (request, url, env) => searchByName(url, env) },
   "/types": { GET: listTypes },
   "/in": { GET: (request, url, env) => inSet(url, env) },
+  "/try": { GET: (request, url, env) => tryPage(url, env) },
   "/areas": { GET: (request, url, env) => listAreas(url, env) },
   "/batch": { POST: batch },
 };

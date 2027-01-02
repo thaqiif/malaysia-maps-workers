@@ -1,4 +1,4 @@
-// Puts every set in areas/ where the Worker can read it. Runs before each deployment and test.
+// Puts every set in areas/, and the test page, where the Worker can read them. Runs before each deployment and test.
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createAreas } from "../src/areas.js";
 
@@ -20,4 +20,5 @@ for (const set of sets) {
   index[set] = { title: names.title, about: names.about, count: Object.keys(names.areas).length };
 }
 writeFileSync(new URL("index.json", to), JSON.stringify(index));
+copyFileSync(new URL("../pages/try.html", import.meta.url), new URL("../public/try.html", import.meta.url));
 console.log(`Sets of areas: ${sets.join(", ") || "none"}`);

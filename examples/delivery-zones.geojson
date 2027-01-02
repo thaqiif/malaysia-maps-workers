@@ -1,0 +1,9 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type":"Feature","properties":{"id":"KL-A","name":"City centre","region":"Kuala Lumpur","fee_rm":5,"same_day":true},"geometry":{"type":"Polygon","coordinates":[[[101.68,3.13],[101.73,3.13],[101.73,3.17],[101.68,3.17],[101.68,3.13]],[[101.7,3.14],[101.705,3.14],[101.705,3.145],[101.7,3.145],[101.7,3.14]]]}},
+    {"type":"Feature","properties":{"id":"KL-B","name":"East side","region":"Kuala Lumpur","fee_rm":8,"same_day":true},"geometry":{"type":"Polygon","coordinates":[[[101.73,3.13],[101.77,3.13],[101.77,3.17],[101.73,3.17],[101.73,3.13]]]}},
+    {"type":"Feature","properties":{"id":"KL-C","name":"Event day area","region":"Kuala Lumpur","fee_rm":12,"same_day":false},"geometry":{"type":"Polygon","coordinates":[[[101.76,3.15],[101.79,3.15],[101.79,3.18],[101.76,3.18],[101.76,3.15]]]}},
+    {"type":"Feature","properties":{"id":"SG-A","name":"Two towns","region":"Selangor","fee_rm":10,"same_day":false},"geometry":{"type":"MultiPolygon","coordinates":[[[[101.6,3.06],[101.64,3.06],[101.64,3.1],[101.6,3.1],[101.6,3.06]]],[[[101.5,3.05],[101.54,3.05],[101.54,3.09],[101.5,3.09],[101.5,3.05]]]]}}
+  ]
+}

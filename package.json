@@ -1,9 +1,9 @@
 {
   "name": "malaysia-maps-workers",
   "version": "1.0.0",
-  "description": "Reverse geocoding and nearby search for Malaysia on one Cloudflare Worker. No database, no API key.",
+  "description": "Reverse geocoding, nearby search and your own areas for Malaysia on one Cloudflare Worker. No database, no API key.",
   "private": true,
-  "license": "MIT",
+  "license": "MIT AND ODbL-1.0",
   "type": "module",
   "repository": {
     "type": "git",
@@ -13,11 +13,15 @@
     "dataUrl": "https://github.com/thaqiif/malaysia-maps-workers/releases/download/data-v1/map-data.tar.gz"
   },
   "scripts": {
-    "build": "node scripts/get-data.mjs",
+    "build": "node scripts/get-data.mjs && node scripts/copy-areas.mjs",
     "dev": "npm run build && wrangler dev",
-    "test": "node --test test/*.test.js",
+    "test": "node scripts/copy-areas.mjs && node --test test/*.test.js",
     "deploy": "npm run build && wrangler deploy",
     "data": "bash pipeline/build.sh",
+    "find": "node scripts/find.mjs",
+    "add-areas": "node scripts/add-areas.mjs",
+    "zones": "python3 -I pipeline/build_zones.py data/malaysia.pickle areas/prayer-zones data test/prayer-zones-truth.json",
+    "check-zones": "python3 -I pipeline/check_zones.py data/malaysia.pickle data",
     "release-data": "bash scripts/release-data.sh"
   },
   "dependencies": {

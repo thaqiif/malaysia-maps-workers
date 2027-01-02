@@ -1,6 +1,7 @@
 import index from "./index.json" with { type: "json" };
 import types from "./types.json" with { type: "json" };
 import names from "./search.json" with { type: "json" };
+import { createAreas } from "./areas.js";
 import { createGrid } from "./grid.js";
 import { lookup } from "./lookup.js";
 import { ALIASES, createTypeResolver, findNearby } from "./nearby.js";
@@ -18,6 +19,7 @@ const ABOUT = {
   data_date: index.osm_timestamp,
   attribution: "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright",
 };
+const AREA_CACHE = { "cache-control": "public, max-age=3600" }; // your own areas may change more often than the map
 const CACHE = { "cache-control": "public, max-age=86400" };
 
 class BadRequest extends Error {}
@@ -201,6 +203,45 @@ async function searchByName(url, env) {
   return json({ query: text, corrected, partial, count: results.length, results, ...ABOUT }, 200, CACHE);
 }
 
+const setIndex = (env, url) => readAsset(env, url, "/areas/index.json");
+
+async function requireSet(env, url) {
+  const set = url.searchParams.get("set") ?? "";
+  if (!Object.hasOwn(await setIndex(env, url), set)) throw new BadRequest(`Unknown set "${set.slice(0, 50)}". See /areas for the list`);
+  return set;
+}
+
+/** A set is read when somebody first asks about it, then kept for as long as this copy of the Worker lives. */
+const openSets = new Map();
+async function openSet(env, url, set) {
+  const open = openSets.get(set);
+  if (open) return open;
+  const [borders, names] = await Promise.all(["borders", "names"].map((file) => readAsset(env, url, `/areas/${set}/${file}.json`)));
+  const opened = { areaAt: createAreas(borders, names), credit: names.credit };
+  openSets.set(set, opened);
+  return opened;
+}
+
+/** The point's area in one of the sets in areas/. Outside all of them is an answer too, not an error. */
+async function inSet(url, env) {
+  const { lat, lon } = requirePoint(url.searchParams);
+  const set = url.searchParams.get("set");
+  const { areaAt, credit } = await openSet(env, url, openSets.has(set) ? set : await requireSet(env, url));
+  return json({ lat, lon, set, ...areaAt(lat, lon), ...(credit && { attribution: credit }) }, 200, AREA_CACHE);
+}
+
+/** Every set, or with ?set= everything in one: what to show when a person should choose from the full list. */
+async function listAreas(url, env) {
+  if (!url.searchParams.has("set")) {
+    const sets = Object.entries(await setIndex(env, url)).map(([set, about]) => ({ set, ...about }));
+    return json({ sets }, 200, AREA_CACHE);
+  }
+  const set = await requireSet(env, url);
+  const { areas, credit, border_m, nearby_m, ...about } = await readAsset(env, url, `/areas/${set}/names.json`);
+  const list = Object.entries(areas).map(([id, area]) => ({ id, ...area }));
+  return json({ set, ...about, areas: list, ...(credit && { attribution: credit }) }, 200, AREA_CACHE);
+}
+
 function listTypes() {
   const counts = Object.entries(types)
     .map(([type, { count }]) => ({ type, count }))
@@ -216,6 +257,8 @@ const usage = () =>
       "GET /3.1579,101.7116/petrol?radius=2000&limit=20": "Closest places of a type",
       "GET /search?q=suria+klcc": "Find a place by name. Add &lat= and &lon= to prefer closer ones",
       "GET /types": "Every type you can search for",
+      "GET /3.1579,101.7116/in/prayer-zones": "Which area of a set this location is in",
+      "GET /areas": "Every set of areas, and /areas/prayer-zones for all that is in one",
     },
     ...ABOUT,
   });
@@ -226,11 +269,14 @@ const ROUTES = {
   "/nearby": { GET: (request, url, env) => nearby(url, env) },
   "/search": { GET: (request, url, env) => searchByName(url, env) },
   "/types": { GET: listTypes },
+  "/in": { GET: (request, url, env) => inSet(url, env) },
+  "/areas": { GET: (request, url, env) => listAreas(url, env) },
   "/batch": { POST: batch },
 };
 
 /**
- * Short addresses: /3.1579,101.7116 is /reverse and /3.1579,101.7116/petrol is /nearby.
+ * Short addresses: /3.1579,101.7116 is /reverse, /3.1579,101.7116/petrol is /nearby, /3.1579,101.7116/in/prayer-zones
+ * is /in and /areas/prayer-zones is /areas?set=prayer-zones.
  * Returns the URL the long form would have had, or the same URL when it is not a short address.
  */
 function expandShortAddress(url) {
@@ -240,15 +286,20 @@ function expandShortAddress(url) {
   } catch {
     return url;
   }
+  if (path === "/areas/") return new URL(`/areas${url.search}`, url);
+  const list = /^\/areas\/([^/]+)\/?$/.exec(path);
+  if (list) return new URL(`/areas?set=${encodeURIComponent(list[1])}`, url);
   const match = /^\/([^/,]*),([^/]*)(?:\/(.*?))?\/?$/.exec(path);
   if (!match) return url;
   const [, lat, lon, type] = match;
-  const long = new URL(type ? "/nearby" : "/reverse", url);
+  const set = /^in\/(.+)$/.exec(type ?? "")?.[1];
+  const long = new URL(set ? "/in" : type ? "/nearby" : "/reverse", url);
   long.search = url.search;
   for (const key of ["lng", "long"]) long.searchParams.delete(key);
   long.searchParams.set("lat", lat);
   long.searchParams.set("lon", lon);
-  if (type) long.searchParams.set("type", type);
+  if (set) long.searchParams.set("set", set);
+  else if (type) long.searchParams.set("type", type);
   return long;
 }
 

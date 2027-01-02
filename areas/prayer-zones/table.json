@@ -1,0 +1,66 @@
+{
+  "about": "The prayer-time zone of every district, valid from 1 January 2027, by the id in names.json. Where part of a district is in another zone, splits.json has that part and this is the zone of the rest. Zone descriptions: e-Solat (JAKIM), and Jabatan Mufti Negeri Sarawak for Sarawak.",
+  "states": { "Perlis": ["PLS01"], "Kuala Lumpur": ["WLY01"], "Putrajaya": ["WLY01"], "Labuan": ["WLY02"] },
+  "districts": {
+    "Johor": {
+      "Batu Pahat": ["JHR04"], "Johor Bahru": ["JHR02"], "Kluang": ["JHR03"], "Kota Tinggi": ["JHR02"], "Kulai": ["JHR02"],
+      "Mersing": ["JHR02"], "Muar": ["JHR04"], "Pontian": ["JHR03"], "Segamat": ["JHR04"], "Tangkak": ["JHR04"]
+    },
+    "Kedah": {
+      "Baling": ["KDH04"], "Bandar Baharu": ["KDH05"], "Kota Setar": ["KDH01"], "Kuala Muda": ["KDH02"],
+      "Kubang Pasu": ["KDH01"], "Kulim": ["KDH05"], "Langkawi": ["KDH06"], "Padang Terap": ["KDH03"], "Pendang": ["KDH02"],
+      "Pokok Sena": ["KDH01"], "Sik": ["KDH03"], "Yan": ["KDH02"]
+    },
+    "Kelantan": {
+      "Jajahan Bachok": ["KTN01"], "Jajahan Gua Musang": ["KTN02"], "Jajahan Jeli": ["KTN02"],
+      "Jajahan Kuala Krai": ["KTN01"], "Jajahan Machang": ["KTN01"], "Jajahan Pasir Puteh": ["KTN01"], "Kota Bharu": ["KTN01"],
+      "Pasir Mas": ["KTN01"], "Tanah Merah": ["KTN01"], "Tumpat": ["KTN01"]
+    },
+    "Melaka": { "Alor Gajah": ["MLK01"], "Jasin": ["MLK01"], "Melaka Tengah": ["MLK01"] },
+    "Negeri Sembilan": {
+      "Jelebu": ["NGS02"], "Jempol": ["NGS01"], "Kuala Pilah": ["NGS02"], "Port Dickson": ["NGS03"], "Rembau": ["NGS02"],
+      "Seremban": ["NGS03"], "Tampin": ["NGS01"]
+    },
+    "Pahang": {
+      "Bentong": ["PHG04"], "Bera": ["PHG03"], "Cameron Highlands": ["PHG06"], "Jerantut": ["PHG03"],
+      "Kuantan": ["PHG02"], "Lipis": ["PHG04"], "Maran": ["PHG03"], "Pekan": ["PHG02"], "Raub": ["PHG04"],
+      "Rompin": ["PHG07"], "Temerloh": ["PHG03"]
+    },
+    "Perak": {
+      "Bagan Datuk": ["PRK05"], "Batang Padang": ["PRK01"], "Hilir Perak": ["PRK05"], "Hulu Perak": ["PRK03"],
+      "Kampar": ["PRK02"], "Kerian": ["PRK06"], "Kinta": ["PRK02"], "Kuala Kangsar": ["PRK02"],
+      "Larut, Matang dan Selama": ["PRK06"], "Manjung": ["PRK05"], "Muallim": ["PRK01"], "Perak Tengah": ["PRK05"]
+    },
+    "Pulau Pinang": {
+      "Barat Daya": ["PNG01"], "Seberang Perai Selatan": ["PNG01"], "Seberang Perai Tengah": ["PNG01"],
+      "Seberang Perai Utara": ["PNG01"], "Timur Laut": ["PNG01"]
+    },
+    "Sabah": {
+      "Beaufort": ["SBH09"], "Beluran": ["SBH02"], "Kalabakan": ["SBH04"], "Keningau": ["SBH08"],
+      "Kinabatangan": ["SBH01"], "Kota Belud": ["SBH07"], "Kota Kinabalu": ["SBH07"], "Kota Marudu": ["SBH05"],
+      "Kuala Penyu": ["SBH09"], "Kudat": ["SBH05"], "Kunak": ["SBH03"], "Lahad Datu": ["SBH03"], "Nabawan": ["SBH08"],
+      "Papar": ["SBH07"], "Penampang": ["SBH07"], "Pitas": ["SBH05"], "Putatan": ["SBH07"], "Ranau": ["SBH07"],
+      "Sandakan District": ["SBH01"], "Semporna": ["SBH03"], "Sipitang": ["SBH09"], "Tambunan": ["SBH08"],
+      "Tawau": ["SBH04"], "Telupid": ["SBH02"], "Tenom": ["SBH09"], "Tongod": ["SBH02"], "Tuaran": ["SBH07"]
+    },
+    "Sarawak": {
+      "Asajaya": ["SWK07"], "Bau": ["SWK08"], "Belaga": ["SWKBL"], "Beluru": ["SWK02"], "Betong": ["SWK06"], "Bintulu": ["SWK03"],
+      "Bukit Mabong": ["SWKKP"], "Dalat": ["SWK04"], "Daro": ["SWK05"], "Gedong": ["SWK07"], "Julau": ["SWK05"],
+      "Kabong": ["SWK06"], "Kanowit": ["SWK04"], "Kapit": ["SWKKP"], "Kuching": ["SWK08"], "Lawas": ["SWK01"],
+      "Limbang": ["SWK01"], "Lingga": ["SWK06"], "Lubok Antu": ["SWK06"], "Lundu": ["SWK08"], "Marudi": ["SWK02"],
+      "Matu": ["SWK05"], "Meradong": ["SWK05"], "Miri": ["SWK02"], "Mukah": ["SWK04"], "Pakan": ["SWK05"],
+      "Pantu": ["SWK06"], "Pusa": ["SWK06"], "Samarahan": ["SWK07"], "Saratok": ["SWK06"], "Sarikei": ["SWK05"],
+      "Sebauh": ["SWK03"], "Sebuyau": ["SWK07"], "Selangau": ["SWK04"], "Serian": ["SWK07"], "Sibu": ["SWK04"],
+      "Simunjan": ["SWK07"], "Song": ["SWKKP"], "Sri Aman": ["SWK06"], "Subis": ["SWK02"], "Tanjung Manis": ["SWK05"],
+      "Tatau": ["SWK03"], "Tebedu": ["SWK07"], "Telang Usan": ["SWK02"]
+    },
+    "Selangor": {
+      "Gombak": ["SGR01"], "Hulu Langat": ["SGRHL"], "Hulu Selangor": ["SGRHS"], "Klang": ["SGR03"], "Kuala Langat": ["SGRKL"],
+      "Kuala Selangor": ["SGR02"], "Petaling": ["SGRPT"], "Sabak Bernam": ["SGRSB"], "Sepang": ["SGRSP"]
+    },
+    "Terengganu": {
+      "Besut": ["TRG02"], "Dungun": ["TRG04"], "Hulu Terengganu": ["TRG03"], "Kemaman": ["TRG04"], "Kuala Nerus": ["TRG01"],
+      "Kuala Terengganu": ["TRG01"], "Marang": ["TRG01"], "Setiu": ["TRG02"]
+    }
+  }
+}

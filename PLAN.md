@@ -1,19 +1,10 @@
 # Plan
 
-Done: `/reverse`, `/batch`, `/nearby`, `/types`, place details. Everything below is **not started**.
+Done: `/reverse`, `/batch`, `/nearby`, `/types`, place details, `/search` (static files, not D1: decided 2027-01-02), monthly
+data refresh. Everything below is **not started**.
 Costs and limits were read from Cloudflare's docs on 2026-12-15; check them again before building.
 
-## 1. Search by name
-
-"Suria KLCC" -> coordinates, with autocomplete.
-
-- Runs on **D1** with its FTS5 text search. Workers Paid includes 5 GB of storage and 25 billion rows read a month.
-- Load places, settlements and roads (merge the segments of one road into one result).
-- Rank by text match, then importance (city > town > shop), then distance when the caller sends lat/lon.
-- Decide: how to treat short forms (Jln/Jalan, Tmn/Taman, Kg/Kampung) and misspellings.
-- A refresh must load a new set of tables and then switch, so searches never see half-loaded data.
-
-## 2. Map display
+## 1. Map display
 
 Our own Malaysia map for a website or app.
 
@@ -22,7 +13,7 @@ Our own Malaysia map for a website or app.
 - Display with MapLibre GL. The map must show the OpenStreetMap credit.
 - Decide: map style, and Malay or English labels.
 
-## 3. Directions and turn-by-turn
+## 2. Directions and turn-by-turn
 
 - **Valhalla** in a **Cloudflare Container**, with the road network built locally and shipped in the image.
   The Worker checks requests, caches repeated routes and calls the container.
@@ -34,6 +25,7 @@ Our own Malaysia map for a website or app.
 
 ## Operations
 
-- Monthly refresh in GitHub Actions that deploys only when the tests pass.
+- The monthly refresh publishes data but does not deploy. Deploying too needs a Cloudflare token in GitHub's secrets.
+- Free plan room: 14,040 of 20,000 files used. Check this after adding data.
 - No API key for the current endpoints (decided 2026-12-15): they are cheap to run. Add a key or rate limit
   when a costly feature arrives, directions above all.

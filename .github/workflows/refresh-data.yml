@@ -1,0 +1,28 @@
+# Rebuilds the map data from the latest OpenStreetMap once a month and publishes it when every test passes.
+# It does not deploy: run `npm run build -- --force && npm run deploy` to put new data on your Worker.
+name: Refresh map data
+on:
+  schedule:
+    - cron: "17 3 2 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: refresh-data
+jobs:
+  refresh:
+    if: github.repository == 'thaqiif/malaysia-maps-workers'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: npm ci
+      - run: npm run data
+      - run: npm run release-data # runs the tests first and stops if one fails
+        env:
+          GH_TOKEN: ${{ github.token }}

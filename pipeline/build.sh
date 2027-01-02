@@ -15,4 +15,6 @@ done
 .venv/bin/python -I pipeline/extract.py data/msb.osm.pbf data/boundaries data/malaysia.pickle
 .venv/bin/python -I pipeline/build_cells.py data/malaysia.pickle public src/index.json
 .venv/bin/python -I pipeline/build_types.py data/malaysia.pickle public src/types.json
+.venv/bin/python -I pipeline/export_search.py data/malaysia.pickle data/msb.osm.pbf data/search.jsonl
+node --max-old-space-size=4000 pipeline/build_search.mjs data/search.jsonl public src/search.json
 .venv/bin/python -I pipeline/make_truth.py data/malaysia.pickle test/truth.json

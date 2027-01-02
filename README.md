@@ -21,7 +21,7 @@ npx wrangler login
 npm run deploy
 ```
 
-The map data (about 65 MB) is downloaded ready-made, so there is nothing to build. For the first few minutes after a
+The map data (about 140 MB) is downloaded ready-made, so there is nothing to build. For the first few minutes after a
 deployment some requests can be slow or fail while the files spread across Cloudflare's network.
 
 ## Try it
@@ -32,6 +32,7 @@ Replace the address with your own, or run `npm run dev` and use `http://localhos
 |---|---|
 | `/3.1579,101.7116` | What is at this point? |
 | `/3.1579,101.7116/petrol` | What is the closest petrol station? |
+| `/search?q=suria+klcc` | Where is the place with this name? |
 | `/types` | Which types can I search for? |
 | `POST /batch` | What is at each of these points (up to 100)? |
 
@@ -105,6 +106,35 @@ curl "https://YOUR-WORKER.workers.dev/3.1579,101.7116/petrol?limit=1"
 - `?radius=`: metres, default 2000, up to 50000.
 - `?limit=`: default 20, up to 50.
 
+### Where is it?
+
+```sh
+curl "https://YOUR-WORKER.workers.dev/search?q=suria+klcc&limit=1"
+```
+
+```jsonc
+// shortened
+{
+  "count": 1,
+  "results": [
+    {
+      "name": "Suria KLCC",
+      "type": "shop/mall",
+      "area": "Kuala Lumpur",
+      "lat": 3.15738,
+      "lon": 101.71238
+    }
+  ]
+}
+```
+
+- It covers places, roads, towns, districts and states, and works while someone is still typing (`suria kl`).
+- Add a town to narrow it down (`7-eleven ipoh`), or `&lat=` and `&lon=` to put closer places first.
+- Short forms and other spellings work: `jln`, `tmn`, `kg`, `smk`, `kl`, `penang`, `kota baru`.
+- A small typo is corrected, and `corrected` says what was searched instead. `partial: true` means one of your words
+  was not found.
+- `?limit=`: default 10, up to 20.
+
 ### Many points at once
 
 ```sh
@@ -126,11 +156,11 @@ also takes `{"lat": 3.1579, "lon": 101.7116}`.
 
 ## What it costs
 
-A lookup uses about 1-3 ms of CPU and reads one small file.
+A lookup uses about 1-3 ms of CPU and reads one small file. A search by name reads a few, and the slowest take longer.
 
 | Plan | Good for |
 |---|---|
-| Workers Free | Trying it out. The 8,274 files fit, but a large `/batch` can exceed the 10 ms CPU limit |
+| Workers Free | Trying it out. The 14,040 files fit (the limit is 20,000), but a large `/batch` or an unusual search can exceed the 10 ms CPU limit |
 | Workers Paid ($5/month) | 10 million requests a month included, then roughly $0.32 per million lookups |
 
 **Your deployment is open to anyone who knows its address.** Put a rate limit or a key in front if that worries you.
@@ -152,8 +182,11 @@ The country is cut into a grid, and busy areas are split until every file is sma
 so the Worker calculates which file to read instead of searching for it. Place types have their own files, read from the
 closest outwards until nothing closer is left.
 
+Names are filed by the first letters of each word, so a search goes straight to the few files that can hold a match. Very
+common words, such as "jalan", are also filed by the other words in the name and by location.
+
 `npm test` compares the answers with a brute-force search of the whole dataset: 2,600 points and 900 nearby searches,
-including cell edges and borders.
+including cell edges and borders, and 120 searches by name.
 
 ## Good to know
 
@@ -165,6 +198,8 @@ including cell edges and borders.
 - Kuala Lumpur, Putrajaya, Labuan and Perlis have no `district` in the data. `division` is for Sabah and Sarawak.
 
 ## Updating the map
+
+New data is built, tested and published every month by [a GitHub Action](.github/workflows/refresh-data.yml).
 
 Get the latest published data and redeploy:
 

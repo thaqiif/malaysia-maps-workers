@@ -7,7 +7,7 @@ tag=data-v1
 npm test
 mkdir -p data
 tar --sort=name --owner=0 --group=0 --numeric-owner -czf data/map-data.tar.gz \
-  public/cells public/types src/index.json src/types.json test/truth.json
+  public/cells public/types public/search src/index.json src/types.json src/search.json test/truth.json
 notes="Map data for the Worker, built from OpenStreetMap as of $(node -p 'require("./src/index.json").osm_timestamp').
 
 © OpenStreetMap contributors. This database is available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/"

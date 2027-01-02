@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const needed = ["public/cells", "public/types", "src/index.json", "src/types.json"];
+const needed = ["public/cells", "public/types", "public/search", "src/index.json", "src/types.json", "src/search.json"];
 if (needed.every((p) => existsSync(join(root, p))) && !process.argv.includes("--force")) {
   console.log("Map data is already here. To replace it with the latest release: npm run build -- --force");
   process.exit(0);

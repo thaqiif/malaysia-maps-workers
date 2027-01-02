@@ -1,13 +1,16 @@
 import index from "./index.json" with { type: "json" };
 import types from "./types.json" with { type: "json" };
+import names from "./search.json" with { type: "json" };
 import { createAreas } from "./areas.js";
 import { createGrid } from "./grid.js";
 import { lookup } from "./lookup.js";
 import { ALIASES, createTypeResolver, findNearby } from "./nearby.js";
+import { rawWords, search } from "./search.js";
 
 const findCell = createGrid(index);
 const resolveType = createTypeResolver(types);
 
+const QUERY_LENGTH = 100;
 const BATCH_LIMIT = 100;
 const BATCH_BYTES = 32 * 1024;
 const HINT_M = 100_000; // how far outside Malaysia the nearest town is still worth naming
@@ -182,6 +185,24 @@ async function nearby(url, env) {
   return json({ lat, lon, types: [...keys], radius_m: radius, count: results.length, results, ...ABOUT }, 200, CACHE);
 }
 
+async function searchByName(url, env) {
+  const q = url.searchParams;
+  const text = (q.get("q") ?? "").trim();
+  if (text.length > QUERY_LENGTH || !rawWords(text).length) {
+    throw new BadRequest(`Give a name of up to ${QUERY_LENGTH} characters, e.g. /search?q=suria+klcc`);
+  }
+  const near = ["lat", "lon", "lng", "long"].some((k) => q.has(k)) ? requirePoint(q) : null;
+  const limit = parseInteger(q, "limit", 10, 20);
+  const { corrected, partial, results } = await search({
+    index: names,
+    text,
+    near,
+    limit,
+    readFile: (file) => readAsset(env, url, `/search/${file}.json`),
+  });
+  return json({ query: text, corrected, partial, count: results.length, results, ...ABOUT }, 200, CACHE);
+}
+
 const setIndex = (env, url) => readAsset(env, url, "/areas/index.json");
 
 async function requireSet(env, url) {
@@ -234,6 +255,7 @@ const usage = () =>
       "GET /3.1579,101.7116": "What is at this location",
       "POST /batch": `The same for up to ${BATCH_LIMIT} points: {"points": ["3.1579,101.7116"]}`,
       "GET /3.1579,101.7116/petrol?radius=2000&limit=20": "Closest places of a type",
+      "GET /search?q=suria+klcc": "Find a place by name. Add &lat= and &lon= to prefer closer ones",
       "GET /types": "Every type you can search for",
       "GET /3.1579,101.7116/in/prayer-zones": "Which area of a set this location is in",
       "GET /areas": "Every set of areas, and /areas/prayer-zones for all that is in one",
@@ -245,6 +267,7 @@ const ROUTES = {
   "/": { GET: usage },
   "/reverse": { GET: (request, url, env) => reverse(url, env) },
   "/nearby": { GET: (request, url, env) => nearby(url, env) },
+  "/search": { GET: (request, url, env) => searchByName(url, env) },
   "/types": { GET: listTypes },
   "/in": { GET: (request, url, env) => inSet(url, env) },
   "/areas": { GET: (request, url, env) => listAreas(url, env) },

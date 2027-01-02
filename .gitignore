@@ -5,5 +5,6 @@ data/
 public/
 src/index.json
 src/types.json
+src/search.json
 test/truth.json
 map-data.tar.gz

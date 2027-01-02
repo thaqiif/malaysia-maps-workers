@@ -7,6 +7,7 @@
 //   The path is text on purpose: it is only read for rings near a point that somebody asks about.
 // names.json: { title, about, credit, border_m, nearby_m, areas: { id: { name, region, ...anything else } } }
 const SCALE = 1e5;
+const ON_BORDER_M = 0.01; // rounding can put a point that is exactly on a border on either side of it
 
 function segmentDistance(ax, ay, bx, by) {
   const dx = bx - ax;
@@ -48,7 +49,7 @@ export function createAreas(borders, names) {
   // A set that maps the ground belonging to no area, such as the sea, is near an area only there. Others, everywhere.
   const mapsNobodys = pieces.some(({ ids }) => ids.length === 0);
 
-  /** Metres to the piece, 0 when inside; Infinity when further than `limit`. */
+  /** Metres to the piece: -1 inside it, 0 on its border, Infinity when further than `limit`. */
   function distance(piece, px, py, kx, ky, limit) {
     let best = Infinity;
     let inside = false;
@@ -70,7 +71,7 @@ export function createAreas(borders, names) {
         y = ny;
       }
     }
-    if (inside) return 0;
+    if (inside) return best < ON_BORDER_M ? 0 : -1;
     return best <= limit ? best : Infinity;
   }
 
@@ -97,16 +98,19 @@ export function createAreas(borders, names) {
       pieces
         .map((piece) => ({ piece, d: distance(piece, px, py, kx, ky, limit) }))
         .filter(({ d }) => d <= limit)
-        .sort((a, b) => a.d - b.d);
+        .sort((a, b) => Math.max(a.d, 0) - Math.max(b.d, 0));
     const unique = (list) => [...new Set(list.flatMap(({ piece }) => piece.ids))];
 
     const near = measure(borderM);
-    const here = near.filter(({ d }) => d === 0);
-    const homes = here.filter(({ piece }) => piece.ids.length);
-    if (homes.length) {
-      const ids = unique(near.filter(({ d, piece }) => d > 0 || piece.ids.length));
-      const regions = [...new Set(homes.flatMap(({ piece }) => piece.regions))];
-      const reason = unique(homes).length > 1 ? "overlap" : ids.length > 1 ? "border" : "inside";
+    const here = near.filter(({ d }) => d <= 0);
+    const home = here.find(({ piece }) => piece.ids.length);
+    if (home) {
+      const ids = unique(near);
+      // A point exactly on a border touches both sides, but that is not being inside both.
+      const within = here.filter(({ d, piece }) => d < 0 && piece.ids.length);
+      const overlap = within.length > 1 && unique(within).length > 1;
+      const regions = [...new Set((overlap ? within : [home]).flatMap(({ piece }) => piece.regions))];
+      const reason = overlap || home.piece.ids.length > 1 ? "overlap" : ids.length > 1 ? "border" : "inside";
       return answer(reason, ids, regions.length === 1 ? regions[0] : null);
     }
 

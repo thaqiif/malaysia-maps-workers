@@ -263,6 +263,7 @@ function expandShortAddress(url) {
   } catch {
     return url;
   }
+  if (path === "/areas/") return new URL(`/areas${url.search}`, url);
   const list = /^\/areas\/([^/]+)\/?$/.exec(path);
   if (list) return new URL(`/areas?set=${encodeURIComponent(list[1])}`, url);
   const match = /^\/([^/,]*),([^/]*)(?:\/(.*?))?\/?$/.exec(path);

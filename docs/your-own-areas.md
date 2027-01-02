@@ -32,6 +32,9 @@ else, say so after a `--`:
 npm run add-areas -- my-borders.geojson delivery-zones --id CODE --name LABEL --region STATE
 ```
 
+If the file also has its own `id` or `name`, the one you chose takes its place and the other is left out. To keep it, rename
+it in your file first.
+
 ## 3. Ask
 
 ```sh
@@ -58,7 +61,17 @@ npm run find delivery-zones 3.15,101.69
 
 ## 4. Put it online, or in your app
 
-**Online:** run `npm run deploy`. Every set in `areas/` goes along, with nothing else to change:
+**Online:** run `npm run deploy`. Every set in `areas/` goes along, with nothing else to change.
+
+Did you use the Deploy button? Then Cloudflare deploys from your copy on GitHub, so commit the new folder there instead:
+
+```sh
+git add areas/delivery-zones
+git commit -m "Add delivery zones"
+git push
+```
+
+Then you can ask:
 
 | Address | Answers |
 |---|---|
@@ -111,8 +124,10 @@ npm run add-areas -- my-borders.geojson delivery-zones --border 20 --nearby 1000
   to fill in.
 - **Coordinates** must be longitude first, then latitude, in ordinary degrees (WGS84). That is the GeoJSON rule, and the
   command tells you when a file can't be right. When *asking*, latitude is first, as Google Maps copies it.
-- **Across the 180° line**, near Fiji for example, split an area in two parts.
-- **Very detailed borders** make the first answer slow. Above 5 MB the command suggests simplifying them.
+- **Across the 180° line**, near Fiji for example, split an area in two parts. The command refuses one that isn't.
+- **Very detailed borders** make every answer slower, not only the first: with 400,000 points in one border, each took about
+  12 ms in our test. Above 1.5 MB the command suggests simplifying them, and a set over 25 MB can't go online.
+- **Tiny parts**, smaller than about a metre, are left out. The command says how many.
 - **Whose borders are they?** If you didn't draw them yourself, check their licence and fill in `credit`.
 
 A ready-made set to look at is [`prayer-zones`](prayer-zones.md).

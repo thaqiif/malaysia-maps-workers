@@ -5,11 +5,13 @@ const SCALE = 1e5;
 function packRing(ring, where) {
   if (!Array.isArray(ring) || ring.length < 4) throw new Error(`${where}: a border needs at least 4 points`);
   const points = [];
-  for (const at of ring) {
+  for (const [i, at] of ring.entries()) {
     const [lon, lat] = Array.isArray(at) ? at : [];
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) throw new Error(`${where}: ${JSON.stringify(at)} is not a [longitude, latitude]`);
     if (Math.abs(lon) > 180 || Math.abs(lat) > 90)
       throw new Error(`${where}: [${lon}, ${lat}] is not a [longitude, latitude] in degrees. Longitude comes first, and the file must use WGS84 (EPSG:4326)`);
+    if (i && Math.abs(lon - ring[i - 1][0]) > 180)
+      throw new Error(`${where}: the border jumps from longitude ${ring[i - 1][0]} to ${lon}. If it crosses the 180° line, split the area in two there. If it really is that wide, add a point in between`);
     const point = [Math.round(lon * SCALE), Math.round(lat * SCALE)];
     const last = points.at(-1);
     if (point[0] !== last?.[0] || point[1] !== last?.[1]) points.push(point);
@@ -27,6 +29,7 @@ function packRing(ring, where) {
 
 /**
  * Options: id, name, region = the property to take each from; border, nearby = metres.
+ * `skipped` counts the parts left out for being smaller than about a metre.
  * Every other text, number or true/false property is kept and comes back in the answers.
  */
 export function fromGeoJSON(data, options = {}) {
@@ -38,6 +41,7 @@ export function fromGeoJSON(data, options = {}) {
 
   const areas = {};
   const pieces = [];
+  let skipped = 0;
   features.forEach((feature, i) => {
     const properties = feature?.properties ?? {};
     const pick = (key) => (Object.hasOwn(properties, key) ? properties[key] : undefined);
@@ -67,11 +71,14 @@ export function fromGeoJSON(data, options = {}) {
       const where = `Feature ${i + 1} (${id})`;
       if (!Array.isArray(polygon) || !polygon.length) throw new Error(`${where} has an empty shape`);
       const [outer, ...holes] = polygon.map((ring) => packRing(ring, where));
-      if (!outer) throw new Error(`${where} has a part smaller than a metre`);
-      pieces.push([[id], region ? [region] : [], [outer, ...holes.filter(Boolean)]]);
+      if (outer) pieces.push([[id], region ? [region] : [], [outer, ...holes.filter(Boolean)]]);
+      else skipped++;
     }
   });
+  const kept = new Set(pieces.map(([[id]]) => id));
+  for (const id of Object.keys(areas)) if (!kept.has(id)) throw new Error(`The area "${id}" is smaller than a metre, so nothing is left of it`);
   return {
+    skipped,
     borders: { areas: pieces },
     names: { title: title ?? "", about: "", credit: "", border_m: border, nearby_m: nearby, areas },
   };

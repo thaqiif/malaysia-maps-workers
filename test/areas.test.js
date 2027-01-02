@@ -35,6 +35,30 @@ test("the example file", () => {
   assert.deepEqual(ids(areaAt(3.07, 101.57)), ["outside"]);
 });
 
+test("exactly on a shared border is the border, not an overlap", () => {
+  const areaAt = build(example);
+  const got = areaAt(3.15, 101.73);
+  assert.deepEqual(ids(got), ["border", "KL-A", "KL-B"]);
+  assert.equal(got.region, "Kuala Lumpur");
+  assert.deepEqual(ids(areaAt(3.16, 101.76)), ["border", "KL-B", "KL-C"]); // in B, on or beside the edge of C
+  assert.deepEqual(ids(areaAt(3.16, 101.7601)), ["overlap", "KL-B", "KL-C"]);
+  const read = (file) => JSON.parse(readFileSync(new URL(`../areas/prayer-zones/${file}.json`, import.meta.url)));
+  const corner = createAreas(read("borders"), read("names"))(3.12783, 101.64504);
+  assert.equal(corner.reason, "border");
+  assert.ok(corner.region);
+});
+
+test("tiny parts are left out, and an area cannot jump across the 180° line", () => {
+  const tiny = [box(5, 5, 5.000001, 5.000001)];
+  const { skipped, borders } = fromGeoJSON(collection(feature({ id: 1, name: "A" }, [[box(1, 1, 2, 2)], tiny, tiny], "MultiPolygon")));
+  assert.deepEqual([skipped, borders.areas.length], [2, 1]);
+  const jump = (...ring) => () => fromGeoJSON(collection(feature({ id: 1, name: "A" }, [ring])));
+  assert.throws(jump([179, 1], [-179, 1], [-179, 2], [179, 2], [179, 1]), /180° line, split the area in two/);
+  assert.throws(jump(...box(-180, -90, 180, 90)), /add a point in between/);
+  const world = [[-180, -90], [0, -90], [180, -90], [180, 90], [0, 90], [-180, 90], [-180, -90]];
+  assert.deepEqual(ids(build(collection(feature({ id: 1, name: "A" }, [world])))(3, 101)), ["inside", "1"]);
+});
+
 test("the distances can be changed", () => {
   assert.deepEqual(ids(build(example, { border: 0 })(3.15, 101.7298)), ["inside", "KL-A"]);
   const wide = build(example, { nearby: 5000 });
@@ -102,7 +126,7 @@ test("files that cannot work are refused, saying what is wrong", () => {
     [collection(feature({ id: 1, name: "A" }, [box(3.1, 101.1, 3.2, 101.2)])), {}, /Longitude comes first/],
     [collection(feature({ id: 1, name: "A" }, [box(410000, 340000, 411000, 341000)])), {}, /WGS84/],
     [collection(feature({ id: 1, name: "A" }, [box("1", 1, 2, 2)])), {}, /is not a \[longitude, latitude\]/],
-    [collection(feature({ id: 1, name: "A" }, [box(1, 1, 1.000001, 1.000001)])), {}, /smaller than a metre/],
+    [collection(feature({ id: 1, name: "A" }, [box(1, 1, 1.000001, 1.000001)])), {}, /smaller than a metre, so nothing is left/],
     [collection(feature({ id: 1, name: "A" }, ok), feature({ id: "1", name: "B" }, ok)), {}, /Two different areas have the id "1"/],
     [{ ...collection(feature({ id: 1, name: "A" }, ok)), crs: { properties: { name: "urn:ogc:def:crs:EPSG::3168" } } }, {}, /EPSG::3168/],
   ])
@@ -125,7 +149,8 @@ test("the command makes a set, and does not overwrite one unasked", (t) => {
   const file = "examples/delivery-zones.geojson";
   assert.match(run("add-areas", file, set).stdout, /4 areas, 1 KB/);
   assert.match(run("find", set, "3.15,101.69").stdout, /"fee_rm": 5/);
-  assert.match(run("add-areas", file, set).stderr, /exists already/);
+  assert.match(run("add-areas", file, set, "--name", "my name").stderr, /exists already[^]*npm run add-areas -- examples\/delivery-zones.geojson test-only-set --name 'my name' --replace/);
+  assert.match(run("add-areas", file, set, "--replace", "--id", "name").stdout, /Note: "name" is now the id, so the file's own "id" property is left out/);
   assert.equal(run("add-areas", file, set, "--replace", "--border", "0").status, 0);
   assert.match(run("find", set, "3.15,", "101.7298").stdout, /"inside"/);
   writeFileSync(notJson, "nope");
@@ -178,6 +203,7 @@ test("over the web: which area, and the lists", async () => {
   const { body } = await get("/areas");
   const listed = body.sets.find((s) => s.set === "prayer-zones");
   assert.equal(listed.count, 69);
+  assert.deepEqual((await get("/areas/")).body, body);
   const full = await get("/areas/prayer-zones");
   assert.equal(full.body.areas.length, 69);
   assert.deepEqual(full.body.areas.find((a) => a.id === "SGRPT"), rest.areas[0]);

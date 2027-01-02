@@ -1,12 +1,14 @@
 # Prayer-time zones
 
 Give it a location, get the prayer-time zone (*zon waktu solat*). It covers all 69 zones of Malaysia as of 1 January 2027,
-including Selangor's 9 districts, Rompin, and Sarawak's 12 zones.
+including Selangor's 9 districts, Rompin, and Sarawak's 12 zones, with the codes e-Solat uses.
 
-It gives the **zone**, not the prayer times. It is not an official source. Nothing is sent over the internet: the borders
-are in a file, and the location never leaves your app.
+It gives the **zone**, not the prayer times. It is not an official source.
 
 ![Map of the 69 prayer-time zones](prayer-zones.png)
+
+This is one of the ready-made sets of areas in this project. To make a set from your own borders, see
+[Your own areas](your-own-areas.md).
 
 ## Try it
 
@@ -15,7 +17,7 @@ You need Node.js 22 or newer. There is nothing to install or download first.
 ```sh
 git clone https://github.com/thaqiif/malaysia-maps-workers
 cd malaysia-maps-workers
-npm run zone 3.0738,101.5183
+npm run find prayer-zones 3.0738,101.5183
 ```
 
 ```json
@@ -23,13 +25,13 @@ npm run zone 3.0738,101.5183
   "sure": true,
   "reason": "inside",
   "message": "This point is in Petaling (Selangor).",
-  "state": "Selangor",
-  "zones": [
+  "region": "Selangor",
+  "areas": [
     {
-      "code": "SGRPT",
+      "id": "SGRPT",
+      "code": "SGR03",
       "name": "Petaling",
-      "state": "Selangor",
-      "esolat": "SGR03"
+      "region": "Selangor"
     }
   ]
 }
@@ -37,23 +39,30 @@ npm run zone 3.0738,101.5183
 
 Latitude comes first, then longitude, the same order Google Maps copies them in.
 
-## Use it in your app
+## Use it
 
-Copy `src/zone.js`, `zones/zones.json` and `zones/names.json` into one folder. Your project needs `"type": "module"` in
-its `package.json`. Then:
+**Over the web**, from your own deployment of this project:
+
+```sh
+curl "https://YOUR-WORKER.workers.dev/3.0738,101.5183/in/prayer-zones"
+curl "https://YOUR-WORKER.workers.dev/areas/prayer-zones"   # all 69 zones
+```
+
+**Inside your app**, so that the location is never sent anywhere. Copy `src/areas.js`, and `borders.json` and `names.json`
+from `areas/prayer-zones/`, into one folder. Your project needs `"type": "module"` in its `package.json`. Then:
 
 ```js
 import { readFileSync } from "node:fs";
-import { createZones } from "./zone.js";
+import { createAreas } from "./areas.js";
 
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
-const zoneAt = createZones(read("zones.json"), read("names.json")); // once, when your app starts
+const zoneAt = createAreas(read("borders.json"), read("names.json")); // once, when your app starts
 
 const answer = zoneAt(3.0738, 101.5183); // for every location
 if (answer.sure) {
-  // One zone: answer.zones[0]
-} else if (answer.zones.length > 0) {
-  // Show answer.zones as buttons and let the person choose
+  // One zone: answer.areas[0].code is what e-Solat calls it
+} else if (answer.areas.length > 0) {
+  // Show answer.areas as buttons and let the person choose
 } else {
   // Outside Malaysia or far out at sea: let the person pick from the full list
 }
@@ -68,20 +77,20 @@ if (answer.sure) {
 | `sure` | `true`: use the zone. `false`: **ask the person**, never pick for them |
 | `reason` | Why, in one word (see below) |
 | `message` | The same in a sentence, for logs and testing. Write your own text for your users |
-| `state` | The state the location is in, or `null` when it isn't clear |
-| `zones` | The possible zones, best first. Empty when there is none |
+| `region` | The state the location is in, or `null` when it isn't clear |
+| `areas` | The possible zones, best first. Empty when there is none |
 
 Each zone has:
 
 | Field | Meaning |
 |---|---|
-| `code` | The code in this project. It stays the same when e-Solat renumbers |
-| `name`, `state` | The official name, to show to people |
-| `esolat` | The code to use with e-Solat (JAKIM). In Sarawak it has the zone's official number: `SWK03` is Zon 3 |
+| `code` | **The code to use with e-Solat (JAKIM).** In Sarawak it has the zone's official number: `SWK03` is Zon 3 |
+| `name`, `region` | The official name and the state, to show to people |
+| `id` | This project's own name for the zone. It never changes, even when e-Solat gives the zone another code |
 
-> **Don't mix up `code` and `esolat` in Selangor and Sarawak.** Here `SGR01` is Gombak, but e-Solat's `SGR01` is Hulu
-> Selangor. Here `SWK01` is Lawas and Limbang, but e-Solat's `SWK01` is Bario. To get times from e-Solat, always use
-> `esolat`.
+> **Saving someone's zone?** Save the `id`. e-Solat renumbered Selangor and Sarawak for 2027, so a saved `code` can come to
+> mean another place. If you only need today's zone, use `code` and ignore `id`. Don't mix them up: some look alike but are
+> different places, such as the `code` `SGR01` (Hulu Selangor) and the `id` `SGR01` (Gombak).
 
 ### The five reasons
 
@@ -89,29 +98,29 @@ Each zone has:
 |---|---|---|---|
 | `inside` | yes | In one zone on our map, and no other within 300 m | Use it |
 | `border` | no | In the first zone, but another is less than 300 m away. GPS can be off by that much | Ask, first zone on top |
-| `split` | no | No official source says exactly where the line is here (striped on the map) | Ask |
-| `offshore` | no | At sea, up to 5 km from land: the zones of the nearest land. Further out, `zones` is empty | Ask, even when there is only one |
-| `outside` | no | Not in Malaysia. Check that latitude is first | Show the full list |
+| `overlap` | no | No official source says exactly where the line is here (striped on the map) | Ask |
+| `nearby` | no | At sea, up to 5 km from land: the zones of the nearest land | Ask, even when there is only one |
+| `outside` | no | Not in Malaysia, or further out at sea. Check that latitude is first | Show the full list |
 
-Examples to try with `npm run zone`:
+Examples to try with `npm run find prayer-zones`:
 
-| Location | `reason` | `zones` |
+| Location | `reason` | `code` of the zones |
 |---|---|---|
-| Shah Alam: `3.0738,101.5183` | `inside` | `SGRPT` |
-| Edge of Kuala Lumpur: `3.11,101.66` | `border` | `WLY01`, `SGRPT` |
-| Gohtong Jaya, near Genting: `3.399,101.77` | `split` | `PHG05`, `PHG06`, `PHG04`, `SGRHS` |
-| Sea by Labuan: `5.34,115.3369` | `offshore` | `WLY02`, `SBH09` |
+| Shah Alam: `3.0738,101.5183` | `inside` | `SGR03` |
+| Edge of Kuala Lumpur: `3.11,101.66` | `border` | `WLY01`, `SGR03` |
+| Gohtong Jaya, near Genting: `3.399,101.77` | `overlap` | `PHG05`, `PHG06`, `PHG04`, `SGR01` |
+| Sea by Labuan: `5.34,115.3369` | `nearby` | `WLY02`, `SBH09` |
 | Woodlands, Singapore: `1.436,103.786` | `outside` | none |
 
 ## How far to trust it
 
 - **District borders** come from OpenStreetMap. Where the Department of Statistics Malaysia puts a place in a district of a
-  different zone, the answer is `split`, not a guess.
+  different zone, the answer is `overlap`, not a guess.
 - **Zones that are only part of a district**, such as Pulau Tioman, Genting Highlands or Bario, are harder. Official lists
-  name the places but seldom draw the lines. Named places get their zone, and unclear ground around them is `split`.
+  name the places but seldom draw the lines. Named places get their zone, and unclear ground around them is `overlap`.
 - Some of those lines are our own judgement, for example how far around a named town its zone reaches. **There, even a
   `sure` answer rests on our judgement**, and is most likely to be wrong near the edge. Every such line is listed in
-  [`zones/splits.json`](../zones/splits.json) with its source, the reason, and how sure it is (`high`, `medium` or
+  [`splits.json`](../areas/prayer-zones/splits.json) with its source, the reason, and how sure it is (`high`, `medium` or
   `open`).
 - **It can still be wrong**, because no complete official zone map is published. Let people change their zone, and follow
   your state's religious authority if it says otherwise.
@@ -122,157 +131,159 @@ expected, and an official source if you have one.
 
 ## All 69 zones
 
-Names and `esolat` codes are e-Solat's own, read on 1 January 2027. In Sarawak they match Jabatan Mufti Negeri Sarawak's
-12 zones. e-Solat renumbered Selangor and Sarawak for 2027, so check its list again if times look wrong.
+Names and codes are e-Solat's own, read on 1 January 2027, with spelling and capitals tidied. In Sarawak they match Jabatan
+Mufti Negeri Sarawak's 12 zones. e-Solat can renumber again, so check its list if times look wrong.
 
 ### Johor
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `JHR01` | `JHR01` | Pulau Aur dan Pulau Pemanggil |
-| `JHR02` | `JHR02` | Johor Bahru, Kota Tinggi, Mersing, Kulai |
-| `JHR03` | `JHR03` | Kluang, Pontian |
-| `JHR04` | `JHR04` | Batu Pahat, Muar, Segamat, Gemas Johor, Tangkak |
+| `JHR01` | Pulau Aur dan Pulau Pemanggil | `JHR01` |
+| `JHR02` | Johor Bahru, Kota Tinggi, Mersing, Kulai | `JHR02` |
+| `JHR03` | Kluang, Pontian | `JHR03` |
+| `JHR04` | Batu Pahat, Muar, Segamat, Gemas Johor, Tangkak | `JHR04` |
 
 ### Kedah
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `KDH01` | `KDH01` | Kota Setar, Kubang Pasu, Pokok Sena (Daerah Kecil) |
-| `KDH02` | `KDH02` | Kuala Muda, Yan, Pendang |
-| `KDH03` | `KDH03` | Padang Terap, Sik |
-| `KDH04` | `KDH04` | Baling |
-| `KDH05` | `KDH05` | Bandar Baharu, Kulim |
-| `KDH06` | `KDH06` | Langkawi |
-| `KDH07` | `KDH07` | Puncak Gunung Jerai |
+| `KDH01` | Kota Setar, Kubang Pasu, Pokok Sena (Daerah Kecil) | `KDH01` |
+| `KDH02` | Kuala Muda, Yan, Pendang | `KDH02` |
+| `KDH03` | Padang Terap, Sik | `KDH03` |
+| `KDH04` | Baling | `KDH04` |
+| `KDH05` | Bandar Baharu, Kulim | `KDH05` |
+| `KDH06` | Langkawi | `KDH06` |
+| `KDH07` | Puncak Gunung Jerai | `KDH07` |
 
 ### Kelantan
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `KTN01` | `KTN01` | Bachok, Kota Bharu, Machang, Pasir Mas, Pasir Puteh, Tanah Merah, Tumpat, Kuala Krai, Mukim Chiku |
-| `KTN02` | `KTN02` | Gua Musang (Daerah Galas Dan Bertam), Jeli, Jajahan Kecil Lojing |
+| `KTN01` | Bachok, Kota Bharu, Machang, Pasir Mas, Pasir Puteh, Tanah Merah, Tumpat, Kuala Krai, Mukim Chiku | `KTN01` |
+| `KTN02` | Gua Musang (Daerah Galas Dan Bertam), Jeli, Jajahan Kecil Lojing | `KTN02` |
 
 ### Melaka
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `MLK01` | `MLK01` | Seluruh Negeri Melaka |
+| `MLK01` | Seluruh Negeri Melaka | `MLK01` |
 
 ### Negeri Sembilan
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `NGS01` | `NGS01` | Tampin, Jempol |
-| `NGS02` | `NGS02` | Jelebu, Kuala Pilah, Rembau |
-| `NGS03` | `NGS03` | Port Dickson, Seremban |
+| `NGS01` | Tampin, Jempol | `NGS01` |
+| `NGS02` | Jelebu, Kuala Pilah, Rembau | `NGS02` |
+| `NGS03` | Port Dickson, Seremban | `NGS03` |
 
 ### Pahang
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `PHG01` | `PHG01` | Pulau Tioman |
-| `PHG02` | `PHG02` | Kuantan, Pekan, Muadzam Shah |
-| `PHG03` | `PHG03` | Jerantut, Temerloh, Maran, Bera, Chenor, Jengka |
-| `PHG04` | `PHG04` | Bentong, Lipis, Raub |
-| `PHG05` | `PHG05` | Genting Sempah, Janda Baik, Bukit Tinggi |
-| `PHG06` | `PHG06` | Cameron Highlands, Genting Highlands, Bukit Fraser |
-| `PHG07` | `PHG07` | Daerah Rompin, (Mukim Rompin, Mukim Endau, Mukim Pontian) |
-
-### Perlis
-
-| `code` | `esolat` | `name` |
-|---|---|---|
-| `PLS01` | `PLS01` | Kangar, Padang Besar, Arau |
-
-### Pulau Pinang
-
-| `code` | `esolat` | `name` |
-|---|---|---|
-| `PNG01` | `PNG01` | Seluruh Negeri Pulau Pinang |
+| `PHG01` | Pulau Tioman | `PHG01` |
+| `PHG02` | Kuantan, Pekan, Muadzam Shah | `PHG02` |
+| `PHG03` | Jerantut, Temerloh, Maran, Bera, Chenor, Jengka | `PHG03` |
+| `PHG04` | Bentong, Lipis, Raub | `PHG04` |
+| `PHG05` | Genting Sempah, Janda Baik, Bukit Tinggi | `PHG05` |
+| `PHG06` | Cameron Highlands, Genting Highlands, Bukit Fraser | `PHG06` |
+| `PHG07` | Daerah Rompin, (Mukim Rompin, Mukim Endau, Mukim Pontian) | `PHG07` |
 
 ### Perak
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `PRK01` | `PRK01` | Tapah, Slim River, Tanjung Malim |
-| `PRK02` | `PRK02` | Kuala Kangsar, Sg. Siput, Ipoh, Batu Gajah, Kampar |
-| `PRK03` | `PRK03` | Lenggong, Pengkalan Hulu, Grik |
-| `PRK04` | `PRK04` | Temengor, Belum |
-| `PRK05` | `PRK05` | Kg Gajah, Teluk Intan, Bagan Datuk, Seri Iskandar, Beruas, Parit, Lumut, Sitiawan, Pulau Pangkor |
-| `PRK06` | `PRK06` | Selama, Taiping, Bagan Serai, Parit Buntar |
-| `PRK07` | `PRK07` | Bukit Larut |
+| `PRK01` | Tapah, Slim River, Tanjung Malim | `PRK01` |
+| `PRK02` | Kuala Kangsar, Sg. Siput, Ipoh, Batu Gajah, Kampar | `PRK02` |
+| `PRK03` | Lenggong, Pengkalan Hulu, Grik | `PRK03` |
+| `PRK04` | Temengor, Belum | `PRK04` |
+| `PRK05` | Kg Gajah, Teluk Intan, Bagan Datuk, Seri Iskandar, Beruas, Parit, Lumut, Sitiawan, Pulau Pangkor | `PRK05` |
+| `PRK06` | Selama, Taiping, Bagan Serai, Parit Buntar | `PRK06` |
+| `PRK07` | Bukit Larut | `PRK07` |
+
+### Perlis
+
+| `code` | `name` | `id` |
+|---|---|---|
+| `PLS01` | Kangar, Padang Besar, Arau | `PLS01` |
+
+### Pulau Pinang
+
+| `code` | `name` | `id` |
+|---|---|---|
+| `PNG01` | Seluruh Negeri Pulau Pinang | `PNG01` |
 
 ### Sabah
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `SBH01` | `SBH01` | Bahagian Sandakan (Timur), Tomanggong, Sukau, Bandar Sandakan, Samawang, Kota Kinabatangan, Bukit Garam |
-| `SBH02` | `SBH02` | Bahagian Sandakan (Barat), Terusan, Beluran, Kuamut, Jambongan, Paitan, Telupid, Tongod, Pinangah |
-| `SBH03` | `SBH03` | Bahagian Tawau (Timur), Tambisan, Sahabat, Tungku, Semporna, Silabukan, Kunak, Lahad Datu |
-| `SBH04` | `SBH04` | Bahagian Tawau (Barat), Balung, Bandar Tawau, Pulau Sebatik, Merotai, Kalabakan |
-| `SBH05` | `SBH05` | Bahagian Kudat, Pulau Banggi, Pitas, Kota Marudu, Matunggong, Kudat |
-| `SBH06` | `SBH06` | Gunung Kinabalu Ketinggian 4,101 m |
-| `SBH07` | `SBH07` | Bahagian Pantai Barat, Ranau, Kota Belud, Tuaran, Tamparuli, Kota Kinabalu, Putatan, Penampang, Papar |
-| `SBH08` | `SBH08` | Bahagian Pendalaman (Atas), Pensiangan, Nabawan, Sook, Sepulut, Tambunan, Keningau |
-| `SBH09` | `SBH09` | Bahagian Pendalaman (Bawah), Tenom, Long Pa Sia, Membakut, Beaufort, Kuala Penyu, Weston, Menumbok, Sipitang |
-
-### Selangor
-
-| `code` | `esolat` | `name` |
-|---|---|---|
-| `SGRHS` | `SGR01` | Hulu Selangor |
-| `SGR01` | `SGR02` | Gombak |
-| `SGRPT` | `SGR03` | Petaling |
-| `SGRHL` | `SGR04` | Hulu Langat |
-| `SGRSP` | `SGR05` | Sepang |
-| `SGRSB` | `SGR06` | Sabak Bernam |
-| `SGR02` | `SGR07` | Kuala Selangor |
-| `SGR03` | `SGR08` | Klang |
-| `SGRKL` | `SGR09` | Kuala Langat |
+| `SBH01` | Bahagian Sandakan (Timur), Tomanggong, Sukau, Bandar Sandakan, Samawang, Kota Kinabatangan, Bukit Garam | `SBH01` |
+| `SBH02` | Bahagian Sandakan (Barat), Terusan, Beluran, Kuamut, Jambongan, Paitan, Telupid, Tongod, Pinangah | `SBH02` |
+| `SBH03` | Bahagian Tawau (Timur), Tambisan, Sahabat, Tungku, Semporna, Silabukan, Kunak, Lahad Datu | `SBH03` |
+| `SBH04` | Bahagian Tawau (Barat), Balung, Bandar Tawau, Pulau Sebatik, Merotai, Kalabakan | `SBH04` |
+| `SBH05` | Bahagian Kudat, Pulau Banggi, Pitas, Kota Marudu, Matunggong, Kudat | `SBH05` |
+| `SBH06` | Gunung Kinabalu Ketinggian 4,101 m | `SBH06` |
+| `SBH07` | Bahagian Pantai Barat, Ranau, Kota Belud, Tuaran, Tamparuli, Kota Kinabalu, Putatan, Penampang, Papar | `SBH07` |
+| `SBH08` | Bahagian Pendalaman (Atas), Pensiangan, Nabawan, Sook, Sepulut, Tambunan, Keningau | `SBH08` |
+| `SBH09` | Bahagian Pendalaman (Bawah), Tenom, Long Pa Sia, Membakut, Beaufort, Kuala Penyu, Weston, Menumbok, Sipitang | `SBH09` |
 
 ### Sarawak
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `SWKBR` | `SWK01` | Bario, Ba'kelalan |
-| `SWK09` | `SWK02` | Merapok |
-| `SWK01` | `SWK03` | Lawas, Sundar, Trusan, Limbang, Nanga Mendamit |
-| `SWKBL` | `SWK04` | Sungai Asap, Long Murum, Long Busang, Belaga |
-| `SWK02` | `SWK05` | Miri, Bekenu, Sibuti, Marudi, Mulu, Subis, Beluru, Tinjar, Telang Usan, Long Lama, Long Bedian, Niah, Suai |
-| `SWK03` | `SWK06` | Sebauh, Pandan, Bintulu, Tatau |
-| `SWKKP` | `SWK07` | Bukit Mabong, Nanga Merit, Kapit, Song |
-| `SWK04` | `SWK08` | Balingian, Mukah, Oya, Dalat, Igan, Selangau, Kanowit, Sibu |
-| `SWK05` | `SWK09` | Matu, Daro, Julau, Bintangor, Pakan, Meradong, Sarikei, Tanjung Manis, Belawai, Rajang |
-| `SWK06` | `SWK10` | Kabong, Roban, Saratok, Nanga Budu, Pusa, Debak, Spaoh, Betong, Lubok Antu, Engkilili, Sri Aman, Lingga, Pantu |
-| `SWK07` | `SWK11` | Maludam, Sebuyau, Simunjan, Gedong, Tebedu, Balai Ringin, Serian, Sadong Jaya, Asajaya, Samarahan |
-| `SWK08` | `SWK12` | Siburan, Padawan, Bau, Kuching, Lundu, Sematan |
+| `SWK01` | Bario, Ba'kelalan | `SWKBR` |
+| `SWK02` | Merapok | `SWK09` |
+| `SWK03` | Lawas, Sundar, Trusan, Limbang, Nanga Mendamit | `SWK01` |
+| `SWK04` | Sungai Asap, Long Murum, Long Busang, Belaga | `SWKBL` |
+| `SWK05` | Miri, Bekenu, Sibuti, Marudi, Mulu, Subis, Beluru, Tinjar, Telang Usan, Long Lama, Long Bedian, Niah, Suai | `SWK02` |
+| `SWK06` | Sebauh, Pandan, Bintulu, Tatau | `SWK03` |
+| `SWK07` | Bukit Mabong, Nanga Merit, Kapit, Song | `SWKKP` |
+| `SWK08` | Balingian, Mukah, Oya, Dalat, Igan, Selangau, Kanowit, Sibu | `SWK04` |
+| `SWK09` | Matu, Daro, Julau, Bintangor, Pakan, Meradong, Sarikei, Tanjung Manis, Belawai, Rajang | `SWK05` |
+| `SWK10` | Kabong, Roban, Saratok, Nanga Budu, Pusa, Debak, Spaoh, Betong, Lubok Antu, Engkilili, Sri Aman, Lingga, Pantu | `SWK06` |
+| `SWK11` | Maludam, Sebuyau, Simunjan, Gedong, Tebedu, Balai Ringin, Serian, Sadong Jaya, Asajaya, Samarahan | `SWK07` |
+| `SWK12` | Siburan, Padawan, Bau, Kuching, Lundu, Sematan | `SWK08` |
+
+### Selangor
+
+| `code` | `name` | `id` |
+|---|---|---|
+| `SGR01` | Hulu Selangor | `SGRHS` |
+| `SGR02` | Gombak | `SGR01` |
+| `SGR03` | Petaling | `SGRPT` |
+| `SGR04` | Hulu Langat | `SGRHL` |
+| `SGR05` | Sepang | `SGRSP` |
+| `SGR06` | Sabak Bernam | `SGRSB` |
+| `SGR07` | Kuala Selangor | `SGR02` |
+| `SGR08` | Klang | `SGR03` |
+| `SGR09` | Kuala Langat | `SGRKL` |
 
 ### Terengganu
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `TRG01` | `TRG01` | Kuala Terengganu, Marang, Kuala Nerus |
-| `TRG02` | `TRG02` | Besut, Setiu |
-| `TRG03` | `TRG03` | Hulu Terengganu |
-| `TRG04` | `TRG04` | Dungun, Kemaman |
+| `TRG01` | Kuala Terengganu, Marang, Kuala Nerus | `TRG01` |
+| `TRG02` | Besut, Setiu | `TRG02` |
+| `TRG03` | Hulu Terengganu | `TRG03` |
+| `TRG04` | Dungun, Kemaman | `TRG04` |
 
 ### Wilayah Persekutuan
 
-| `code` | `esolat` | `name` |
+| `code` | `name` | `id` |
 |---|---|---|
-| `WLY01` | `WLY01` | Kuala Lumpur, Putrajaya |
-| `WLY02` | `WLY02` | Labuan |
+| `WLY01` | Kuala Lumpur, Putrajaya | `WLY01` |
+| `WLY02` | Labuan | `WLY02` |
 
 ## For maintainers
 
 | File | What it is |
 |---|---|
-| `zones/table.json` | The zone of each district. Edit by hand |
-| `zones/splits.json` | The lines inside districts with more than one zone, with sources. Edit by hand |
-| `zones/names.json` | Names and official codes. Edit by hand, and update the table above |
-| `zones/zones.json` | The borders. **Built, don't edit** |
-| `src/zone.js` | The lookup |
+| `table.json` | The zone of each district. Edit by hand |
+| `splits.json` | The lines inside districts with more than one zone, with sources. Edit by hand |
+| `names.json` | Names and official codes. Edit by hand, and update the table above |
+| `borders.json` | The borders. **Built, don't edit** |
+
+They are in `areas/prayer-zones/`, and all use the `id`. When e-Solat only renumbers, change `code` in `names.json` and the
+table above: nothing needs rebuilding.
 
 After a change to `table.json` or `splits.json`, rebuild and check. This needs `npm run data` first (see the
 [README](../README.md#updating-the-map)) and the Python packages in `pipeline/requirements.txt`:

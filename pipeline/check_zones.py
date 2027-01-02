@@ -1,4 +1,4 @@
-"""Millions of points: src/zone.js with zones.json against the original borders, before merging, simplifying or rounding.
+"""Millions of points: src/areas.js with the prayer zones against the original borders, before merging, simplifying or rounding.
 
 usage: check_zones.py <malaysia.pickle> <cache dir> [millions of points, default 5] [random seed]   (after build_zones.py)
 
@@ -9,7 +9,7 @@ Three comparisons, for every point:
    zone, and one with splits only zones that are listed for it;
  - at sea, with the nearest land: its zone must be among the choices.
 
-None of them proves that a line is where the authorities put it; for that see zones/splits.json.
+None of them proves that a line is where the authorities put it; for that see areas/prayer-zones/splits.json.
 """
 import json, os, pickle, subprocess, sys
 from collections import Counter
@@ -23,7 +23,7 @@ M = 1 / 111320
 
 def raw_districts(data):
     """[geometry, codes it can have, whether splits.json cuts it], straight from the map and the two tables."""
-    table, splits = (json.load(open(f"{HERE}/../zones/{n}.json")) for n in ("table", "splits"))
+    table, splits = (json.load(open(f"{HERE}/../areas/prayer-zones/{n}.json")) for n in ("table", "splits"))
     states = {name: geom for level, name, _, geom in data["admin"] if level == 4}
     rows = [(states[s], set(codes), False) for s, codes in table["states"].items()]
     for level, name, _, geom in data["admin"]:
@@ -95,7 +95,7 @@ def main(src, cache, millions=5.0, seed=20270101):
         masks = got["lo"].astype(object) | got["mid"].astype(object) << 32 | got["hi"].astype(object) << 64
         tally, wrong, edge = Counter(), [], []
         for i, options in enumerate(want):
-            reason = ("outside", "inside", "border", "split", "offshore")[got["reason"][i]]
+            reason = ("outside", "inside", "border", "overlap", "nearby")[got["reason"][i]]
             tally[reason] += 1
             verdicts = set()
             for w in options or [None]:
@@ -104,8 +104,9 @@ def main(src, cache, millions=5.0, seed=20270101):
                     verdicts.add("wrong")  # certain, and not what the borders say
                 elif expected and reason != "outside" and masks[i] & expected != expected:
                     verdicts.add("wrong")  # asks, without offering the right zone
-                elif (reason == "outside") != (w is None) or (not expected and reason in ("inside", "border", "split")) \
-                        or (expected and reason == "offshore"):
+                elif (reason == "outside" and expected) or (w is None and reason != "outside") \
+                        or (not expected and reason in ("inside", "border", "overlap")) \
+                        or (expected and reason == "nearby"):
                     verdicts.add("edge")
                 else:
                     verdicts.add("ok")
@@ -116,7 +117,7 @@ def main(src, cache, millions=5.0, seed=20270101):
         for i, k in raw_tree.query(points, predicate="within").T.tolist():
             _, allowed, cut = raw[k]
             reason = got["reason"][i]
-            if reason in (1, 2, 3):  # inside, border, split
+            if reason in (1, 2, 3):  # inside, border, overlap
                 against_raw += 1
                 if (reason == 1 and masks[i] & ~mask_of(allowed)) or (not cut and not masks[i] & mask_of(allowed)):
                     wrong.append(i)
@@ -126,6 +127,11 @@ def main(src, cache, millions=5.0, seed=20270101):
             for i, k, d in zip(at_sea[i].tolist(), k.tolist(), (d / M).tolist()):
                 if d < 4900 and not masks[i] & mask_of(ashore[k][1]):
                     wrong.append(i)
+        # At sea and "outside" means too far from land. Nearer, it can only be a point on the country's edge.
+        far_out = np.array([i for i in np.flatnonzero(got["reason"] == 0) if want[i] == [set()]], dtype=int)
+        if len(far_out):
+            (i, _), d = shore.query_nearest(points[far_out], return_distance=True, all_matches=False)
+            edge += far_out[i[d / M < 4900]].tolist()
         # Land or sea, Malaysia or not: only right at the edge may the simplified line decide differently.
         far = 0.0
         if edge:

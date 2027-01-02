@@ -1,5 +1,5 @@
 {
-  "about": "The prayer-time zone (MY Waktu Solat's own stable codes, valid from 1 January 2027) of every district. Where part of a district is in another zone, splits.json has that part and this is the zone of the rest. Zone descriptions: e-Solat (JAKIM), and Jabatan Mufti Negeri Sarawak for Sarawak.",
+  "about": "The prayer-time zone of every district, valid from 1 January 2027, by the id in names.json. Where part of a district is in another zone, splits.json has that part and this is the zone of the rest. Zone descriptions: e-Solat (JAKIM), and Jabatan Mufti Negeri Sarawak for Sarawak.",
   "states": { "Perlis": ["PLS01"], "Kuala Lumpur": ["WLY01"], "Putrajaya": ["WLY01"], "Labuan": ["WLY02"] },
   "districts": {
     "Johor": {

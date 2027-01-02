@@ -2,23 +2,23 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createZones, NEAR_M } from "../src/zone.js";
+import { createAreas } from "../src/areas.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
-const names = read("../zones/names.json");
-const lookUp = createZones(read("../zones/zones.json"), names);
-/** The answer with only the codes of its zones. */
+const names = read("../areas/prayer-zones/names.json");
+const lookUp = createAreas(read("../areas/prayer-zones/borders.json"), names);
+/** The answer with only the ids of its zones. */
 const zoneAt = (lat, lon) => {
   const got = lookUp(lat, lon);
-  return { ...got, zones: got.zones.map((z) => z.code) };
+  return { sure: got.sure, reason: got.reason, state: got.region, zones: got.areas.map((z) => z.id) };
 };
-const table = read("../zones/table.json");
-const splits = Object.values(read("../zones/splits.json").splits).flat();
-const truth = read("./zones-truth.json");
+const table = read("../areas/prayer-zones/table.json");
+const splits = Object.values(read("../areas/prayer-zones/splits.json").splits).flat();
+const truth = read("./prayer-zones-truth.json");
 const same = (a, b) => a.length === b.length && b.every((x) => a.includes(x));
 
 test("every place, random point and border point gets the zone its district is in", () => {
-  const seen = { inside: 0, border: 0, split: 0, offshore: 0, outside: 0 };
+  const seen = { inside: 0, border: 0, overlap: 0, nearby: 0, outside: 0 };
   let flipped = 0;
   for (const [name, lat, lon, codes, state] of truth) {
     const got = zoneAt(lat, lon);
@@ -29,7 +29,7 @@ test("every place, random point and border point gets the zone its district is i
     // Everywhere else the right zone must be among the choices.
     else if (got.reason !== "outside" && codes?.length) assert.ok(codes.every((c) => got.zones.includes(c)), at);
     // Only a point on the very edge of the country or on the waterline may flip.
-    else if ((got.reason === "outside") !== (codes === null) || got.reason === "inside") flipped++;
+    else if (codes?.length || (codes === null && got.reason !== "outside") || got.reason === "inside") flipped++;
     if (got.state && state && got.reason !== "border") assert.equal(got.state, state, at);
   }
   console.log(seen, { flipped, points: truth.length });
@@ -79,7 +79,7 @@ test("places the official lists name, inside districts of another zone", () => {
   ];
   for (const [lat, lon, want] of cases) {
     const got = zoneAt(lat, lon);
-    assert.ok(got.zones[0] === want && got.reason !== "split", `${lat},${lon} ${want}: ${JSON.stringify(got)}`);
+    assert.ok(got.zones[0] === want && got.reason !== "overlap", `${lat},${lon} ${want}: ${JSON.stringify(got)}`);
   }
 });
 
@@ -103,16 +103,16 @@ test("where nobody has settled the line it asks; neighbours and bad input get no
   ];
   for (const [lat, lon, zones] of asks) {
     const got = zoneAt(lat, lon);
-    assert.ok(got.reason === "split" && zones.every((z) => got.zones.includes(z)), `${lat},${lon}: ${JSON.stringify(got)}`);
+    assert.ok(got.reason === "overlap" && zones.every((z) => got.zones.includes(z)), `${lat},${lon}: ${JSON.stringify(got)}`);
   }
   // The nearest land is another state's: both are offered.
   const at = (lat, lon) => {
     const { zones, reason, state } = zoneAt(lat, lon);
     return { zones, reason, state };
   };
-  assert.deepEqual(at(5.34, 115.3369), { zones: ["WLY02", "SBH09"], reason: "offshore", state: "Sabah" });
+  assert.deepEqual(at(5.34, 115.3369), { zones: ["WLY02", "SBH09"], reason: "nearby", state: "Sabah" });
   assert.deepEqual(zoneAt(4.9912, 115.4409).zones.toSorted(), ["SBH09", "SWK01", "SWK09"]);
-  assert.deepEqual(at(5.91, 102.74), { zones: ["TRG02"], reason: "offshore", state: null }); // off Pulau Perhentian
+  assert.deepEqual(at(5.91, 102.74), { zones: ["TRG02"], reason: "nearby", state: null }); // off Pulau Perhentian
   const outside = { zones: [], reason: "outside", state: null };
   assert.deepEqual(at(1.4360, 103.7860), outside); // Woodlands, Singapore
   assert.deepEqual(at(6.0220, 101.9640), outside); // Su-ngai Kolok, Thailand
@@ -120,7 +120,7 @@ test("where nobody has settled the line it asks; neighbours and bad input get no
   assert.deepEqual(at(0, 0), outside);
   assert.throws(() => zoneAt(Number.NaN, 101), TypeError);
   assert.throws(() => zoneAt("3.07", "101.5"), TypeError);
-  assert.ok(NEAR_M >= 200);
+  assert.ok(names.border_m >= 200);
 });
 
 test("the answer explains itself", () => {
@@ -128,26 +128,27 @@ test("the answer explains itself", () => {
     sure: true,
     reason: "inside",
     message: "This point is in Petaling (Selangor).",
-    state: "Selangor",
-    zones: [{ code: "SGRPT", name: "Petaling", state: "Selangor", esolat: "SGR03" }],
+    region: "Selangor",
+    areas: [{ id: "SGRPT", code: "SGR03", name: "Petaling", region: "Selangor" }],
   });
   for (const [name, lat, lon] of truth) {
     const got = lookUp(lat, lon);
     assert.equal(got.sure, got.reason === "inside", name);
-    assert.ok(!got.sure || got.zones.length === 1, name);
-    assert.ok(got.zones.every((z) => z?.name && z.state && got.message.includes(z.name)), `${name}: ${got.message}`);
+    assert.ok(!got.sure || got.areas.length === 1, name);
+    assert.ok(got.areas.every((z) => z?.name && z.region && got.message.includes(z.name)), `${name}: ${got.message}`);
     assert.ok(!/undefined|null/.test(got.message), got.message);
   }
 });
 
 test("every zone has a name, and the guide lists it", () => {
-  const codes = new Set(read("../zones/zones.json").areas.flatMap(([c]) => c));
-  assert.deepEqual(Object.keys(names.zones).toSorted(), [...codes].toSorted());
-  const official = Object.values(names.zones).map((z) => z.esolat);
+  const codes = new Set(read("../areas/prayer-zones/borders.json").areas.flatMap(([c]) => c));
+  assert.deepEqual(Object.keys(names.areas).toSorted(), [...codes].toSorted());
+  const official = Object.values(names.areas).map((z) => z.code);
   assert.equal(new Set(official).size, 69);
+  for (const code of official) assert.match(code, /^[A-Z]{3}\d\d$/);
   const guide = readFileSync(new URL("../docs/prayer-zones.md", import.meta.url), "utf8");
-  for (const [code, z] of Object.entries(names.zones)) {
-    const row = `| \`${code}\` | \`${z.esolat}\` | ${z.name} |`;
+  for (const [id, z] of Object.entries(names.areas)) {
+    const row = `| \`${z.code}\` | ${z.name} | \`${id}\` |`;
     assert.ok(guide.includes(row), `docs/prayer-zones.md needs the row: ${row}`);
   }
 });

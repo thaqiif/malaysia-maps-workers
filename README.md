@@ -1,7 +1,14 @@
 # malaysia-maps-workers
 
-Turn coordinates into places, and find what is nearby, anywhere in Malaysia. It runs on **one Cloudflare Worker**:
-no database, no map API key, no server.
+Turn coordinates into places, find what is nearby, and tell which of **your own areas** a point is in. It covers all of
+Malaysia and runs on **one Cloudflare Worker**: no database, no map API key, no server.
+
+**What you can build with it:**
+
+- **Addresses:** show "Jalan Magazine, George Town" instead of `5.4141,100.3288`.
+- **Finders:** the closest petrol station, clinic, mosque, ATM or any of 819 kinds of places.
+- **Delivery and service areas:** is this customer in our zone, and what does it cost?
+- **Anything that depends on where you are:** sales regions, school catchments, a field team's districts, or prayer times.
 
 ![Map of Malaysia drawn from the 216,194 searchable places](docs/malaysia.png)
 
@@ -33,6 +40,8 @@ Replace the address with your own, or run `npm run dev` and use `http://localhos
 | `/3.1579,101.7116` | What is at this point? |
 | `/3.1579,101.7116/petrol` | What is the closest petrol station? |
 | `/types` | Which types can I search for? |
+| `/3.1579,101.7116/in/prayer-zones` | Which area of a set is this point in? |
+| `/areas` | Which sets of areas are there? |
 | `POST /batch` | What is at each of these points (up to 100)? |
 
 It is latitude first, then longitude: the order Google Maps copies them in.
@@ -105,6 +114,36 @@ curl "https://YOUR-WORKER.workers.dev/3.1579,101.7116/petrol?limit=1"
 - `?radius=`: metres, default 2000, up to 50000.
 - `?limit=`: default 20, up to 50.
 
+### Which area is it in?
+
+Bring your own borders in a GeoJSON file, the usual file for shapes on a map. This one is an invented example:
+
+```sh
+npm run add-areas examples/delivery-zones.geojson delivery-zones
+npm run deploy
+curl "https://YOUR-WORKER.workers.dev/3.15,101.69/in/delivery-zones"
+```
+
+```jsonc
+// shortened
+{
+  "sure": true,
+  "reason": "inside",
+  "areas": [{ "id": "KL-A", "name": "City centre", "region": "Kuala Lumpur", "fee_rm": 5, "same_day": true }]
+}
+```
+
+When `sure` is `false`, for example close to a border, `areas` lists the choices to show the person. It also works inside
+your own app without the Worker, so the location is never sent anywhere.
+
+**[Guide: your own areas](docs/your-own-areas.md)**
+
+Ready-made sets:
+
+| Set | What it is |
+|---|---|
+| [`prayer-zones`](docs/prayer-zones.md) | The 69 prayer-time zones (*zon waktu solat*) of Malaysia in 2027, with their e-Solat codes |
+
 ### Many points at once
 
 ```sh
@@ -127,10 +166,12 @@ also takes `{"lat": 3.1579, "lon": 101.7116}`.
 ## What it costs
 
 A lookup uses about 1-3 ms of CPU and reads one small file.
+Asking about a set of areas is as quick, except the first time in a while, when the Worker reads the whole set: roughly 10-20 ms
+for the prayer-time zones, less for a small set of your own.
 
 | Plan | Good for |
 |---|---|
-| Workers Free | Trying it out. The 8,274 files fit, but a large `/batch` can exceed the 10 ms CPU limit |
+| Workers Free | Trying it out. The 8,277 files fit, but a large `/batch`, or the first question about a large set of areas, can exceed the 10 ms CPU limit |
 | Workers Paid ($5/month) | 10 million requests a month included, then roughly $0.32 per million lookups |
 
 **Your deployment is open to anyone who knows its address.** Put a rate limit or a key in front if that worries you.
@@ -164,29 +205,6 @@ including cell edges and borders.
 - A search by type measures to a place's centre. `nearby` in a point's answer measures to its edge.
 - Kuala Lumpur, Putrajaya, Labuan and Perlis have no `district` in the data. `division` is for Sabah and Sarawak.
 
-## Prayer-time zones
-
-Find the prayer-time zone (*zon waktu solat*) of a location, for all 69 zones of 2027. It runs inside your own app, so the
-location is never sent anywhere. It is separate from the Worker, which has no address for it.
-
-```sh
-npm run zone 3.0738,101.5183
-```
-
-```jsonc
-// shortened
-{
-  "sure": true,
-  "message": "This point is in Petaling (Selangor).",
-  "zones": [{ "code": "SGRPT", "name": "Petaling", "state": "Selangor", "esolat": "SGR03" }]
-}
-```
-
-When `sure` is `false`, for example near a border, `zones` lists the choices to show the person.
-
-**[Read the guide](docs/prayer-zones.md)**: a map, how to use it in your app, what each answer means, how far to trust it, and
-all 69 zones with their e-Solat codes.
-
 ## Updating the map
 
 Get the latest published data and redeploy:
@@ -207,7 +225,7 @@ Ideas for later are in [PLAN.md](PLAN.md).
 ## Licence
 
 - **Code:** [MIT](LICENSE). It does not cover the map data, nor the files made from it in this repository:
-  `zones/zones.json` and `test/zones-truth.json` are under the ODbL.
+  `areas/prayer-zones/borders.json` and `test/prayer-zones-truth.json` are under the ODbL.
 - **Map data:** © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright), via
   [Geofabrik](https://download.geofabrik.de/). Show "© OpenStreetMap contributors" wherever you use the results. If you
   publish a changed version of the database, it must stay under the ODbL.
@@ -215,7 +233,7 @@ Ideas for later are in [PLAN.md](PLAN.md).
   Malaysia ([licence](https://github.com/dosm-malaysia/data-open/blob/main/LICENSE.md)) and heights from
   [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md): global GMTED2010 and SRTM terrain data
   courtesy of the U.S. Geological Survey; global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.
-  `zones/splits.json` lists the sources of each line. The geoBoundaries sub-district map (MYS ADM3), whose licence is
+  `areas/prayer-zones/splits.json` lists the sources of each line. The geoBoundaries sub-district map (MYS ADM3), whose licence is
   unclear, was only compared with; nothing here comes from it.
 
 Not affiliated with Cloudflare or OpenStreetMap, and not an official source of prayer times or zones.

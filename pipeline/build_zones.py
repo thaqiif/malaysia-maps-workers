@@ -1,12 +1,13 @@
 """Prayer-time zones: divide the districts by zone, merge them into one small file, and write the test answers.
 
-usage: build_zones.py <malaysia.pickle> <zones dir> <cache dir> <test/zones-truth.json>
+usage: build_zones.py <malaysia.pickle> <set folder> <cache dir> <truth file>
 
-zones/table.json has each district's zone and zones/splits.json the lines inside districts that have more than one.
+areas/prayer-zones/table.json has each district's zone and splits.json the lines inside districts that
+have more than one.
 Where OpenStreetMap and the Department of Statistics (DOSM) put the same ground in different zones, both are kept.
 
-zones.json: areas = [[codes, states, rings], ...]. One code = that zone; several = nobody has settled it, the caller
-asks; no code = the sea off that state's districts (no state: off the coast). Rings are [x, y, dx, dy, ...] in 1e-5 degrees, even-odd.
+borders.json has the format of src/areas.js. One id = that zone; several = nobody has settled it, the caller asks; no id =
+the sea off that state's districts (no state: off the coast). "codes" below are the ids, not e-Solat's codes.
 """
 import hashlib, io, json, math, os, pickle, random, sys, urllib.request
 from collections import defaultdict
@@ -20,7 +21,7 @@ SIMPLIFY = 0.00025  # degrees; coverage_simplify keeps shared borders matching, 
 GRID = 1e-7
 KM = 1 / 111.32
 SLIVER_KM = 0.4  # half the width under which a leftover is a sliver
-DISPUTED_KM = 0.3  # closer to the line than this, zone.js already offers both zones
+DISPUTED_KM = 0.3  # closer to the line than this, areas.js already offers both zones
 
 DOSM = "https://raw.githubusercontent.com/dosm-malaysia/data-open/21a78e98efd4cd9b022a27a1bf67d167076b7591/datasets/geodata/"
 DISTRICTS = ("administrative_2_district.geojson", "3edb1022b2de371bba6b7afb9802b6fc6d747c86dbcc40abf2374a9134f3c561")
@@ -64,7 +65,8 @@ def rings_of(geom):
             xy = np.round(np.asarray(ring.coords) * SCALE).astype(int)
             xy = xy[np.r_[True, np.any(np.diff(xy, axis=0) != 0, axis=1)]]
             if len(xy) >= 4:
-                out.append(np.vstack([xy[:1], np.diff(xy, axis=0)]).ravel().tolist())
+                steps = np.vstack([xy[:1], np.diff(xy, axis=0)]).ravel().tolist()
+                out.append([[*xy.min(axis=0).tolist(), *xy.max(axis=0).tolist()], ",".join(map(str, steps))])
     return out
 
 
@@ -101,7 +103,7 @@ def high_ground(cache, lat, lon, km, metres):
 
 
 class Shapes:
-    """Turns the "where" of zones/splits.json into geometry, inside one district."""
+    """Turns the "where" of splits.json into geometry, inside one district."""
 
     def __init__(self, data, duns, dosm, cache):
         self.admin, self.duns, self.dosm, self.cache = data["admin"], duns, dosm, cache
@@ -284,10 +286,8 @@ def main(src, folder, cache, truth_path):
         sys.exit("the zones overlap or leave gaps")
     simple = shapely.coverage_simplify(merged, SIMPLIFY)
     areas = [[list(k[0]), sorted({s for s, _ in groups[k] if s}), rings_of(g)] for k, g in zip(keys, simple)]
-    out = {"source": "© OpenStreetMap contributors, ODbL 1.0; lines inside districts: Department of Statistics Malaysia, "
-                     "JAKIM and Jabatan Mufti Negeri Sarawak, see splits.json",
-           "osm_timestamp": str(data["osm_timestamp"]), "areas": areas}
-    with open(f"{folder}/zones.json", "w") as f:
+    out = {"osm_timestamp": str(data["osm_timestamp"]), "areas": areas}
+    with open(f"{folder}/borders.json", "w") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     with open(f"{cache}/zones-truth.pickle", "wb") as f:  # for pipeline/check_zones.py
         pickle.dump({"parts": parts, "doubts": doubts, "malaysia": data["malaysia"]}, f, protocol=5)
@@ -306,7 +306,7 @@ def main(src, folder, cache, truth_path):
     rows = [[*p, *((None, None, None) if a is None else (list(a[0]), a[1], a[2]))] for p, a in zip(points, answers)]
     with open(truth_path, "w") as f:
         json.dump(rows, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"{len(areas)} areas, {sum(len(r) for a in areas for r in a[2]) // 2} points, {len(rows)} test points")
+    print(f"{len(areas)} areas, {sum((r[1].count(",") + 1) // 2 for a in areas for r in a[2])} points, {len(rows)} test points")
 
 
 if __name__ == "__main__":

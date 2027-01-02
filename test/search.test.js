@@ -119,3 +119,8 @@ test("searches match a search through every name", async () => {
   console.log({ searches: cases.length, misses, shown });
   assert.deepEqual(shown, []);
 });
+
+test("the files leave room under the free plan's limit of 20,000", () => {
+  const files = readdirSync(new URL("../public/", import.meta.url), { recursive: true }).filter((f) => f.endsWith(".json"));
+  assert.ok(files.length <= 18000, `${files.length} files: make them bigger (MAX_BYTES in the pipeline) before this hits 20,000`);
+});

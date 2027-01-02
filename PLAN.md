@@ -26,6 +26,6 @@ Our own Malaysia map for a website or app.
 ## Operations
 
 - The monthly refresh publishes data but does not deploy. Deploying too needs a Cloudflare token in GitHub's secrets.
-- Free plan room: 14,040 of 20,000 files used. Check this after adding data.
+- Free plan room: 14,040 of 20,000 files used. A test fails above 18,000.
 - No API key for the current endpoints (decided 2026-12-15): they are cheap to run. Add a key or rate limit
   when a costly feature arrives, directions above all.
